@@ -1,0 +1,51 @@
+import 'enums.dart';
+
+/// App settings for zakat calculation
+class AppSettings {
+  final int hawlDays;
+  final Currency defaultCurrency;
+  final int reminderDaysBefore;
+  final bool useHijriCalendar;
+
+  const AppSettings({
+    this.hawlDays = 354,
+    this.defaultCurrency = Currency.eur,
+    this.reminderDaysBefore = 30,
+    this.useHijriCalendar = false,
+  });
+
+  AppSettings copyWith({
+    int? hawlDays,
+    Currency? defaultCurrency,
+    int? reminderDaysBefore,
+    bool? useHijriCalendar,
+  }) {
+    return AppSettings(
+      hawlDays: hawlDays ?? this.hawlDays,
+      defaultCurrency: defaultCurrency ?? this.defaultCurrency,
+      reminderDaysBefore: reminderDaysBefore ?? this.reminderDaysBefore,
+      useHijriCalendar: useHijriCalendar ?? this.useHijriCalendar,
+    );
+  }
+
+  Map<String, dynamic> toMap() {
+    return {
+      'hawl_days': hawlDays,
+      'default_currency': defaultCurrency.code,
+      'reminder_days_before': reminderDaysBefore,
+      'use_hijri_calendar': useHijriCalendar ? 1 : 0,
+    };
+  }
+
+  factory AppSettings.fromMap(Map<String, dynamic> map) {
+    return AppSettings(
+      hawlDays: map['hawl_days'] as int,
+      defaultCurrency: Currency.values.firstWhere(
+        (c) => c.code == map['default_currency'],
+        orElse: () => Currency.eur,
+      ),
+      reminderDaysBefore: map['reminder_days_before'] as int,
+      useHijriCalendar: (map['use_hijri_calendar'] as int) == 1,
+    );
+  }
+}
