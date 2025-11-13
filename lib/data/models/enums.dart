@@ -35,3 +35,19 @@ enum Currency {
   final String name;
   const Currency(this.code, this.symbol, this.name);
 }
+
+/// Types of wealth assets that can be tracked
+enum WealthType {
+  bankAccount('Bank Account', 'Savings and checking accounts'),
+  cash('Cash', 'Physical cash holdings'),
+  gold('Gold', 'Gold holdings (jewelry, coins, bars)'),
+  silver('Silver', 'Silver holdings (jewelry, coins, bars)'),
+  stocks('Stocks & Investments', 'Stock market investments and securities'),
+  realEstate('Real Estate Investment', 'Investment properties generating income'),
+  crypto('Cryptocurrency', 'Digital currency holdings'),
+  other('Other', 'Other zakatable wealth');
+
+  final String label;
+  final String description;
+  const WealthType(this.label, this.description);
+}
