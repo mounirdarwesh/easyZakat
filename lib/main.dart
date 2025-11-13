@@ -5,18 +5,18 @@ import 'screens/home_screen.dart';
 void main() {
   runApp(
     const ProviderScope(
-      child: ZakatTrackerApp(),
+      child: EasyZakatApp(),
     ),
   );
 }
 
-class ZakatTrackerApp extends StatelessWidget {
-  const ZakatTrackerApp({super.key});
+class EasyZakatApp extends StatelessWidget {
+  const EasyZakatApp({super.key});
 
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'Zakat Tracker',
+      title: 'easyZakat',
       debugShowCheckedModeBanner: false,
       theme: _buildLightTheme(),
       darkTheme: _buildDarkTheme(),
