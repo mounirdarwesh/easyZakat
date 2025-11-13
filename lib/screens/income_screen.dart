@@ -44,6 +44,44 @@ class _IncomeScreenState extends ConsumerState<IncomeScreen> with SingleTickerPr
     }
   }
 
+  /// Get priority value for status (lower = higher priority)
+  int _getStatusPriority(EntryStatus status) {
+    switch (status) {
+      case EntryStatus.due:
+        return 0; // Highest priority
+      case EntryStatus.soon:
+        return 1;
+      case EntryStatus.notDue:
+        return 2;
+      case EntryStatus.paid:
+        return 3; // Lowest priority
+    }
+  }
+
+  /// Sort entries by: Status → Hawl Date → Type (alphabetically)
+  List<T> _sortEntries<T>(List<T> entries, DateTime now) {
+    return entries..sort((a, b) {
+      // Get status for both entries
+      final statusA = (a as dynamic).getStatus(now) as EntryStatus;
+      final statusB = (b as dynamic).getStatus(now) as EntryStatus;
+
+      // Level 1: Sort by status priority
+      final statusCompare = _getStatusPriority(statusA).compareTo(_getStatusPriority(statusB));
+      if (statusCompare != 0) return statusCompare;
+
+      // Level 2: Sort by hawl date (earliest first within same status)
+      final hawlDateA = (a as dynamic).hawlDate as DateTime;
+      final hawlDateB = (b as dynamic).hawlDate as DateTime;
+      final dateCompare = hawlDateA.compareTo(hawlDateB);
+      if (dateCompare != 0) return dateCompare;
+
+      // Level 3: Sort alphabetically by type label
+      final labelA = (a as dynamic).type.label as String;
+      final labelB = (b as dynamic).type.label as String;
+      return labelA.compareTo(labelB);
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -141,10 +179,15 @@ class _IncomeScreenState extends ConsumerState<IncomeScreen> with SingleTickerPr
 
     return entriesAsync.when(
       data: (allEntries) {
+        final now = DateTime.now();
+
         // Filter entries based on status
-        final entries = status == null
-            ? allEntries
-            : allEntries.where((e) => e.getStatus(DateTime.now()) == status).toList();
+        var entries = status == null
+            ? allEntries.toList()
+            : allEntries.where((e) => e.getStatus(now) == status).toList();
+
+        // Sort entries: Status → Hawl Date → Type
+        entries = _sortEntries(entries, now);
 
         if (entries.isEmpty) {
           return Center(
