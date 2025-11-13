@@ -328,86 +328,90 @@ class _WealthScreenState extends ConsumerState<WealthScreen> with SingleTickerPr
   }
 
   void _showBalanceHistory(entry) {
-    final historyAsync = ref.watch(wealthHistoryProvider(entry.id));
-
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
-      builder: (context) => DraggableScrollableSheet(
-        initialChildSize: 0.7,
-        maxChildSize: 0.9,
-        minChildSize: 0.5,
-        expand: false,
-        builder: (context, scrollController) => Padding(
-          padding: const EdgeInsets.all(24),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                'Balance History',
-                style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                      fontWeight: FontWeight.bold,
-                    ),
-              ),
-              const SizedBox(height: 16),
-              Expanded(
-                child: historyAsync.when(
-                  data: (history) {
-                    if (history.isEmpty) {
-                      return const Center(
-                        child: Text('No balance changes recorded yet'),
-                      );
-                    }
+      builder: (context) => Consumer(
+        builder: (context, ref, child) {
+          final historyAsync = ref.watch(wealthHistoryProvider(entry.id));
 
-                    return ListView.builder(
-                      controller: scrollController,
-                      itemCount: history.length,
-                      itemBuilder: (context, index) {
-                        final record = history[index];
-                        final isIncrease = record.isIncrease;
-                        final color = isIncrease ? Colors.green : Colors.red;
-                        final icon = isIncrease ? Icons.arrow_upward : Icons.arrow_downward;
+          return DraggableScrollableSheet(
+            initialChildSize: 0.7,
+            maxChildSize: 0.9,
+            minChildSize: 0.5,
+            expand: false,
+            builder: (context, scrollController) => Padding(
+              padding: const EdgeInsets.all(24),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Balance History',
+                    style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                          fontWeight: FontWeight.bold,
+                        ),
+                  ),
+                  const SizedBox(height: 16),
+                  Expanded(
+                    child: historyAsync.when(
+                      data: (history) {
+                        if (history.isEmpty) {
+                          return const Center(
+                            child: Text('No balance changes recorded yet'),
+                          );
+                        }
 
-                        return Card(
-                          margin: const EdgeInsets.only(bottom: 8),
-                          child: ListTile(
-                            leading: CircleAvatar(
-                              backgroundColor: color.withOpacity(0.1),
-                              child: Icon(icon, color: color, size: 20),
-                            ),
-                            title: Text(
-                              '${entry.currency.symbol}${record.previousBalance.toStringAsFixed(2)} → '
-                              '${entry.currency.symbol}${record.newBalance.toStringAsFixed(2)}',
-                              style: const TextStyle(fontFamily: 'monospace'),
-                            ),
-                            subtitle: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  '${isIncrease ? '+' : ''}${entry.currency.symbol}${record.changeAmount.toStringAsFixed(2)} '
-                                  '(${record.changePercentage.toStringAsFixed(1)}%)',
-                                  style: TextStyle(color: color, fontWeight: FontWeight.w500),
+                        return ListView.builder(
+                          controller: scrollController,
+                          itemCount: history.length,
+                          itemBuilder: (context, index) {
+                            final record = history[index];
+                            final isIncrease = record.isIncrease;
+                            final color = isIncrease ? Colors.green : Colors.red;
+                            final icon = isIncrease ? Icons.arrow_upward : Icons.arrow_downward;
+
+                            return Card(
+                              margin: const EdgeInsets.only(bottom: 8),
+                              child: ListTile(
+                                leading: CircleAvatar(
+                                  backgroundColor: color.withOpacity(0.1),
+                                  child: Icon(icon, color: color, size: 20),
                                 ),
-                                if (record.notes != null && record.notes!.isNotEmpty)
-                                  Text(record.notes!),
-                              ],
-                            ),
-                            trailing: Text(
-                              DateFormat('dd MMM yyyy').format(record.changedAt),
-                              style: Theme.of(context).textTheme.bodySmall,
-                            ),
-                          ),
+                                title: Text(
+                                  '${entry.currency.symbol}${record.previousBalance.toStringAsFixed(2)} → '
+                                  '${entry.currency.symbol}${record.newBalance.toStringAsFixed(2)}',
+                                  style: const TextStyle(fontFamily: 'monospace'),
+                                ),
+                                subtitle: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      '${isIncrease ? '+' : ''}${entry.currency.symbol}${record.changeAmount.toStringAsFixed(2)} '
+                                      '(${record.changePercentage.toStringAsFixed(1)}%)',
+                                      style: TextStyle(color: color, fontWeight: FontWeight.w500),
+                                    ),
+                                    if (record.notes != null && record.notes!.isNotEmpty)
+                                      Text(record.notes!),
+                                  ],
+                                ),
+                                trailing: Text(
+                                  DateFormat('dd MMM yyyy').format(record.changedAt),
+                                  style: Theme.of(context).textTheme.bodySmall,
+                                ),
+                              ),
+                            );
+                          },
                         );
                       },
-                    );
-                  },
-                  loading: () => const Center(child: CircularProgressIndicator()),
-                  error: (err, stack) => Center(child: Text('Error: $err')),
-                ),
+                      loading: () => const Center(child: CircularProgressIndicator()),
+                      error: (err, stack) => Center(child: Text('Error: $err')),
+                    ),
+                  ),
+                ],
               ),
-            ],
-          ),
-        ),
+            ),
+          );
+        },
       ),
     );
   }
