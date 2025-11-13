@@ -5,6 +5,8 @@ import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 import '../models/income_entry.dart';
 import '../models/settings.dart';
+import '../models/wealth_entry.dart';
+import '../models/wealth_history.dart';
 
 /// SQLite database helper for zakat tracker
 class DatabaseHelper {
@@ -36,8 +38,9 @@ class DatabaseHelper {
 
     return await openDatabase(
       path,
-      version: 1,
+      version: 2,
       onCreate: _createTables,
+      onUpgrade: _upgradeTables,
       onOpen: (db) async {
         await _insertDefaultSettings(db);
       },
@@ -71,6 +74,36 @@ class DatabaseHelper {
       )
     ''');
 
+    // Create wealth_entries table
+    await db.execute('''
+      CREATE TABLE wealth_entries (
+        id TEXT PRIMARY KEY,
+        name TEXT NOT NULL,
+        type TEXT NOT NULL,
+        current_balance REAL NOT NULL,
+        currency TEXT NOT NULL,
+        date_acquired TEXT NOT NULL,
+        hawl_date TEXT NOT NULL,
+        zakat_amount REAL NOT NULL,
+        last_updated TEXT NOT NULL,
+        paid_at TEXT,
+        notes TEXT
+      )
+    ''');
+
+    // Create wealth_history table
+    await db.execute('''
+      CREATE TABLE wealth_history (
+        id TEXT PRIMARY KEY,
+        wealth_entry_id TEXT NOT NULL,
+        previous_balance REAL NOT NULL,
+        new_balance REAL NOT NULL,
+        changed_at TEXT NOT NULL,
+        notes TEXT,
+        FOREIGN KEY (wealth_entry_id) REFERENCES wealth_entries (id) ON DELETE CASCADE
+      )
+    ''');
+
     // Insert default settings
     await db.insert('settings', {
       'id': 1,
@@ -79,6 +112,39 @@ class DatabaseHelper {
       'reminder_days_before': 30,
       'use_hijri_calendar': 0,
     });
+  }
+
+  Future<void> _upgradeTables(Database db, int oldVersion, int newVersion) async {
+    if (oldVersion < 2) {
+      // Add wealth tracking tables
+      await db.execute('''
+        CREATE TABLE wealth_entries (
+          id TEXT PRIMARY KEY,
+          name TEXT NOT NULL,
+          type TEXT NOT NULL,
+          current_balance REAL NOT NULL,
+          currency TEXT NOT NULL,
+          date_acquired TEXT NOT NULL,
+          hawl_date TEXT NOT NULL,
+          zakat_amount REAL NOT NULL,
+          last_updated TEXT NOT NULL,
+          paid_at TEXT,
+          notes TEXT
+        )
+      ''');
+
+      await db.execute('''
+        CREATE TABLE wealth_history (
+          id TEXT PRIMARY KEY,
+          wealth_entry_id TEXT NOT NULL,
+          previous_balance REAL NOT NULL,
+          new_balance REAL NOT NULL,
+          changed_at TEXT NOT NULL,
+          notes TEXT,
+          FOREIGN KEY (wealth_entry_id) REFERENCES wealth_entries (id) ON DELETE CASCADE
+        )
+      ''');
+    }
   }
 
   Future<void> _insertDefaultSettings(Database db) async {
@@ -161,6 +227,77 @@ class DatabaseHelper {
       settings.toMap(),
       where: 'id = 1',
     );
+  }
+
+  // Wealth Entries CRUD operations
+
+  Future<List<WealthEntry>> getAllWealthEntries() async {
+    final db = await database;
+    final results = await db.query('wealth_entries', orderBy: 'date_acquired DESC');
+
+    return results.map((row) => WealthEntry.fromMap(row)).toList();
+  }
+
+  Future<WealthEntry?> getWealthEntry(String id) async {
+    final db = await database;
+    final results = await db.query('wealth_entries', where: 'id = ?', whereArgs: [id]);
+
+    if (results.isEmpty) return null;
+    return WealthEntry.fromMap(results.first);
+  }
+
+  Future<void> insertWealthEntry(WealthEntry entry) async {
+    final db = await database;
+    await db.insert('wealth_entries', entry.toMap(), conflictAlgorithm: ConflictAlgorithm.replace);
+  }
+
+  Future<void> updateWealthEntry(WealthEntry entry) async {
+    final db = await database;
+    await db.update(
+      'wealth_entries',
+      entry.toMap(),
+      where: 'id = ?',
+      whereArgs: [entry.id],
+    );
+  }
+
+  Future<void> deleteWealthEntry(String id) async {
+    final db = await database;
+    await db.delete('wealth_entries', where: 'id = ?', whereArgs: [id]);
+  }
+
+  Future<void> markWealthAsPaid(String id, DateTime paidDate) async {
+    final db = await database;
+    await db.update(
+      'wealth_entries',
+      {'paid_at': paidDate.toIso8601String()},
+      where: 'id = ?',
+      whereArgs: [id],
+    );
+  }
+
+  // Wealth History operations
+
+  Future<List<WealthHistory>> getWealthHistory(String wealthEntryId) async {
+    final db = await database;
+    final results = await db.query(
+      'wealth_history',
+      where: 'wealth_entry_id = ?',
+      whereArgs: [wealthEntryId],
+      orderBy: 'changed_at DESC',
+    );
+
+    return results.map((row) => WealthHistory.fromMap(row)).toList();
+  }
+
+  Future<void> insertWealthHistory(WealthHistory history) async {
+    final db = await database;
+    await db.insert('wealth_history', history.toMap(), conflictAlgorithm: ConflictAlgorithm.replace);
+  }
+
+  Future<void> deleteWealthHistory(String wealthEntryId) async {
+    final db = await database;
+    await db.delete('wealth_history', where: 'wealth_entry_id = ?', whereArgs: [wealthEntryId]);
   }
 
   Future<void> close() async {
