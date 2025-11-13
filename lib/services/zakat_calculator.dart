@@ -28,4 +28,30 @@ class ZakatCalculator {
     if (nisabAmount == null) return true; // Assume reaches nisab if not specified
     return amount >= nisabAmount;
   }
+
+  /// Nisab threshold in grams of gold
+  static const double nisabGoldGrams = 85.0;
+
+  /// Nisab threshold in grams of silver
+  static const double nisabSilverGrams = 595.0;
+
+  /// Calculate value from gold weight in grams
+  static double calculateGoldValue(double grams, double pricePerGram) {
+    return grams * pricePerGram;
+  }
+
+  /// Calculate value from silver weight in grams
+  static double calculateSilverValue(double grams, double pricePerGram) {
+    return grams * pricePerGram;
+  }
+
+  /// Check if gold amount reaches nisab
+  static bool goldReachesNisab(double grams) {
+    return grams >= nisabGoldGrams;
+  }
+
+  /// Check if silver amount reaches nisab
+  static bool silverReachesNisab(double grams) {
+    return grams >= nisabSilverGrams;
+  }
 }
