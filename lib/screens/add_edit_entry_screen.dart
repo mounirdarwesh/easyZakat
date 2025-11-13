@@ -100,7 +100,7 @@ class _AddEditEntryScreenState extends ConsumerState<AddEditEntryScreen> {
     final hawlDate = settingsAsync.when(
       data: (settings) => ZakatCalculator.calculateHawlDate(_selectedDate, settings.hawlDays),
       loading: () => ZakatCalculator.calculateHawlDate(_selectedDate, 354),
-      error: (_, __) => ZakatCalculator.calculateHawlDate(_selectedDate, 354),
+      error: (error, stackTrace) => ZakatCalculator.calculateHawlDate(_selectedDate, 354),
     );
 
     return Scaffold(
@@ -250,7 +250,7 @@ class _AddEditEntryScreenState extends ConsumerState<AddEditEntryScreen> {
             // Preview Card
             if (amount > 0)
               Card(
-                color: theme.colorScheme.primaryContainer.withOpacity(0.3),
+                color: theme.colorScheme.primaryContainer.withValues(alpha: 0.3),
                 child: Padding(
                   padding: const EdgeInsets.all(16),
                   child: Column(

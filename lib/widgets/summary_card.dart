@@ -33,14 +33,14 @@ class SummaryCard extends StatelessWidget {
             Row(
               children: [
                 if (icon != null) ...[
-                  Icon(icon, size: 20, color: displayColor.withOpacity(0.7)),
+                  Icon(icon, size: 20, color: displayColor.withValues(alpha: 0.7)),
                   const SizedBox(width: 8),
                 ],
                 Expanded(
                   child: Text(
                     label.toUpperCase(),
                     style: theme.textTheme.labelSmall?.copyWith(
-                      color: theme.colorScheme.onSurface.withOpacity(0.6),
+                      color: theme.colorScheme.onSurface.withValues(alpha: 0.6),
                       fontSize: 11,
                       fontWeight: FontWeight.w600,
                       letterSpacing: 0.5,

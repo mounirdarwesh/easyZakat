@@ -79,12 +79,12 @@ class EntryCard extends StatelessWidget {
               // Hawl Date and Zakat
               Row(
                 children: [
-                  Icon(Icons.event, size: 16, color: theme.colorScheme.onSurface.withOpacity(0.5)),
+                  Icon(Icons.event, size: 16, color: theme.colorScheme.onSurface.withValues(alpha: 0.5)),
                   const SizedBox(width: 4),
                   Text(
                     'Hawl: ${dateFormat.format(entry.hawlDate)}',
                     style: theme.textTheme.bodySmall?.copyWith(
-                      color: theme.colorScheme.onSurface.withOpacity(0.7),
+                      color: theme.colorScheme.onSurface.withValues(alpha: 0.7),
                     ),
                   ),
                   const Spacer(),
@@ -132,12 +132,12 @@ class EntryCard extends StatelessWidget {
                 Container(
                   padding: const EdgeInsets.all(8),
                   decoration: BoxDecoration(
-                    color: theme.colorScheme.surfaceContainerHighest.withOpacity(0.3),
+                    color: theme.colorScheme.surfaceContainerHighest.withValues(alpha: 0.3),
                     borderRadius: BorderRadius.circular(6),
                   ),
                   child: Row(
                     children: [
-                      Icon(Icons.note, size: 14, color: theme.colorScheme.onSurface.withOpacity(0.5)),
+                      Icon(Icons.note, size: 14, color: theme.colorScheme.onSurface.withValues(alpha: 0.5)),
                       const SizedBox(width: 6),
                       Expanded(
                         child: Text(

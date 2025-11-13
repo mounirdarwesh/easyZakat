@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import '../providers/providers.dart';
 import '../data/models/enums.dart';
+import '../data/models/wealth_entry.dart';
 import '../widgets/summary_card.dart';
 import '../widgets/wealth_card.dart';
 
@@ -136,7 +137,7 @@ class _WealthScreenState extends ConsumerState<WealthScreen> with SingleTickerPr
         // Tabs
         Container(
           decoration: BoxDecoration(
-            color: theme.colorScheme.surfaceContainerHighest.withOpacity(0.3),
+            color: theme.colorScheme.surfaceContainerHighest.withValues(alpha: 0.3),
             border: Border(
               bottom: BorderSide(
                 color: theme.colorScheme.outlineVariant,
@@ -149,7 +150,7 @@ class _WealthScreenState extends ConsumerState<WealthScreen> with SingleTickerPr
             isScrollable: true,
             tabAlignment: TabAlignment.start,
             labelColor: theme.colorScheme.primary,
-            unselectedLabelColor: theme.colorScheme.onSurface.withOpacity(0.6),
+            unselectedLabelColor: theme.colorScheme.onSurface.withValues(alpha: 0.6),
             indicatorColor: theme.colorScheme.primary,
             tabs: const [
               Tab(text: 'All'),
@@ -198,20 +199,20 @@ class _WealthScreenState extends ConsumerState<WealthScreen> with SingleTickerPr
                 Icon(
                   Icons.account_balance_wallet_outlined,
                   size: 64,
-                  color: Theme.of(context).colorScheme.onSurface.withOpacity(0.3),
+                  color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.3),
                 ),
                 const SizedBox(height: 16),
                 Text(
                   'No wealth assets found',
                   style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                        color: Theme.of(context).colorScheme.onSurface.withOpacity(0.5),
+                        color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.5),
                       ),
                 ),
                 const SizedBox(height: 8),
                 Text(
                   'Add your first wealth asset to start tracking',
                   style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                        color: Theme.of(context).colorScheme.onSurface.withOpacity(0.5),
+                        color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.5),
                       ),
                 ),
               ],
@@ -244,7 +245,7 @@ class _WealthScreenState extends ConsumerState<WealthScreen> with SingleTickerPr
     );
   }
 
-  void _showUpdateBalanceDialog(entry) {
+  void _showUpdateBalanceDialog(WealthEntry entry) {
     final balanceController = TextEditingController(text: entry.currentBalance.toStringAsFixed(2));
     final notesController = TextEditingController();
 
@@ -284,14 +285,16 @@ class _WealthScreenState extends ConsumerState<WealthScreen> with SingleTickerPr
             onPressed: () async {
               final newBalance = double.tryParse(balanceController.text);
               if (newBalance != null && newBalance >= 0) {
+                final navigator = Navigator.of(context);
+                final scaffoldMessenger = ScaffoldMessenger.of(context);
                 await ref.read(wealthNotifierProvider.notifier).updateBalance(
                       id: entry.id,
                       newBalance: newBalance,
                       notes: notesController.text.isEmpty ? null : notesController.text,
                     );
                 if (mounted) {
-                  Navigator.pop(context);
-                  ScaffoldMessenger.of(context).showSnackBar(
+                  navigator.pop();
+                  scaffoldMessenger.showSnackBar(
                     const SnackBar(content: Text('Balance updated')),
                   );
                 }
@@ -304,7 +307,7 @@ class _WealthScreenState extends ConsumerState<WealthScreen> with SingleTickerPr
     );
   }
 
-  void _showEntryDetails(entry) {
+  void _showEntryDetails(WealthEntry entry) {
     showModalBottomSheet(
       context: context,
       builder: (context) => Padding(
@@ -334,6 +337,7 @@ class _WealthScreenState extends ConsumerState<WealthScreen> with SingleTickerPr
               textColor: Colors.red,
               iconColor: Colors.red,
               onTap: () async {
+                final scaffoldMessenger = ScaffoldMessenger.of(context);
                 Navigator.pop(context);
                 final confirmed = await showDialog<bool>(
                   context: context,
@@ -357,7 +361,7 @@ class _WealthScreenState extends ConsumerState<WealthScreen> with SingleTickerPr
                 if (confirmed == true) {
                   await ref.read(wealthNotifierProvider.notifier).deleteEntry(entry.id);
                   if (mounted) {
-                    ScaffoldMessenger.of(context).showSnackBar(
+                    scaffoldMessenger.showSnackBar(
                       const SnackBar(content: Text('Asset deleted')),
                     );
                   }
@@ -370,7 +374,7 @@ class _WealthScreenState extends ConsumerState<WealthScreen> with SingleTickerPr
     );
   }
 
-  void _showBalanceHistory(entry) {
+  void _showBalanceHistory(WealthEntry entry) {
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
@@ -417,7 +421,7 @@ class _WealthScreenState extends ConsumerState<WealthScreen> with SingleTickerPr
                               margin: const EdgeInsets.only(bottom: 8),
                               child: ListTile(
                                 leading: CircleAvatar(
-                                  backgroundColor: color.withOpacity(0.1),
+                                  backgroundColor: color.withValues(alpha: 0.1),
                                   child: Icon(icon, color: color, size: 20),
                                 ),
                                 title: Text(

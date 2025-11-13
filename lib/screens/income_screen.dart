@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../providers/providers.dart';
 import '../data/models/enums.dart';
+import '../data/models/income_entry.dart';
 import '../widgets/summary_card.dart';
 import '../widgets/entry_card.dart';
 
@@ -135,7 +136,7 @@ class _IncomeScreenState extends ConsumerState<IncomeScreen> with SingleTickerPr
         // Tabs
         Container(
           decoration: BoxDecoration(
-            color: theme.colorScheme.surfaceContainerHighest.withOpacity(0.3),
+            color: theme.colorScheme.surfaceContainerHighest.withValues(alpha: 0.3),
             border: Border(
               bottom: BorderSide(
                 color: theme.colorScheme.outlineVariant,
@@ -148,7 +149,7 @@ class _IncomeScreenState extends ConsumerState<IncomeScreen> with SingleTickerPr
             isScrollable: true,
             tabAlignment: TabAlignment.start,
             labelColor: theme.colorScheme.primary,
-            unselectedLabelColor: theme.colorScheme.onSurface.withOpacity(0.6),
+            unselectedLabelColor: theme.colorScheme.onSurface.withValues(alpha: 0.6),
             indicatorColor: theme.colorScheme.primary,
             tabs: const [
               Tab(text: 'All'),
@@ -197,20 +198,20 @@ class _IncomeScreenState extends ConsumerState<IncomeScreen> with SingleTickerPr
                 Icon(
                   Icons.inbox_outlined,
                   size: 64,
-                  color: Theme.of(context).colorScheme.onSurface.withOpacity(0.3),
+                  color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.3),
                 ),
                 const SizedBox(height: 16),
                 Text(
                   'No entries found',
                   style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                        color: Theme.of(context).colorScheme.onSurface.withOpacity(0.5),
+                        color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.5),
                       ),
                 ),
                 const SizedBox(height: 8),
                 Text(
                   'Add your first income entry to start tracking',
                   style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                        color: Theme.of(context).colorScheme.onSurface.withOpacity(0.5),
+                        color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.5),
                       ),
                 ),
               ],
@@ -240,7 +241,7 @@ class _IncomeScreenState extends ConsumerState<IncomeScreen> with SingleTickerPr
     );
   }
 
-  void _showEntryDetails(entry) {
+  void _showEntryDetails(IncomeEntry entry) {
     showModalBottomSheet(
       context: context,
       builder: (context) => Padding(
@@ -262,6 +263,7 @@ class _IncomeScreenState extends ConsumerState<IncomeScreen> with SingleTickerPr
               textColor: Colors.red,
               iconColor: Colors.red,
               onTap: () async {
+                final scaffoldMessenger = ScaffoldMessenger.of(context);
                 Navigator.pop(context);
                 final confirmed = await showDialog<bool>(
                   context: context,
@@ -285,7 +287,7 @@ class _IncomeScreenState extends ConsumerState<IncomeScreen> with SingleTickerPr
                 if (confirmed == true) {
                   await ref.read(entriesNotifierProvider.notifier).deleteEntry(entry.id);
                   if (mounted) {
-                    ScaffoldMessenger.of(context).showSnackBar(
+                    scaffoldMessenger.showSnackBar(
                       const SnackBar(content: Text('Entry deleted')),
                     );
                   }
