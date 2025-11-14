@@ -141,67 +141,19 @@ class _IncomeScreenState extends ConsumerState<IncomeScreen> {
           child: CustomScrollView(
             physics: const AlwaysScrollableScrollPhysics(),
             slivers: [
-              // Summary Cards - Scrollable and Clickable
-              SliverToBoxAdapter(
-                child: summaryAsync.when(
-                  data: (summary) => Container(
-                    height: 50,
-                    margin: const EdgeInsets.symmetric(vertical: 8),
-                    child: ListView(
-                      scrollDirection: Axis.horizontal,
-                      padding: const EdgeInsets.symmetric(horizontal: 16),
-                      children: [
-                        _buildInteractiveSummaryCard(
-                          label: 'All',
-                          value: summary['totalEntries'].toString(),
-                          color: theme.colorScheme.primary,
-                          icon: Icons.list_rounded,
-                          filterStatus: null,
-                          summary: summary,
-                        ),
-                        _buildInteractiveSummaryCard(
-                          label: 'Due Now',
-                          value: summary['dueCount'].toString(),
-                          color: const Color(0xFFEF4444),
-                          icon: Icons.warning_rounded,
-                          filterStatus: EntryStatus.due,
-                          summary: summary,
-                        ),
-                        _buildInteractiveSummaryCard(
-                          label: 'Due Soon',
-                          value: summary['soonCount'].toString(),
-                          color: const Color(0xFFF59E0B),
-                          icon: Icons.schedule_rounded,
-                          filterStatus: EntryStatus.soon,
-                          summary: summary,
-                        ),
-                        _buildInteractiveSummaryCard(
-                          label: 'Not Due',
-                          value: summary['notDueCount'].toString(),
-                          color: const Color(0xFF6B7280),
-                          icon: Icons.access_time_rounded,
-                          filterStatus: EntryStatus.notDue,
-                          summary: summary,
-                        ),
-                        _buildInteractiveSummaryCard(
-                          label: 'Paid',
-                          value: summary['paidTotal'].toStringAsFixed(0),
-                          color: const Color(0xFF22C55E),
-                          icon: Icons.check_circle_rounded,
-                          filterStatus: EntryStatus.paid,
-                          summary: summary,
-                        ),
-                      ],
-                    ),
-                  ),
-                  loading: () => const Padding(
-                    padding: EdgeInsets.all(50),
-                    child: Center(child: CircularProgressIndicator()),
-                  ),
-                  error: (err, stack) => Padding(
-                    padding: const EdgeInsets.all(16),
-                    child: Center(child: Text('Error: $err')),
-                  ),
+              // Summary Cards - Sticky Filter Pills
+              SliverPersistentHeader(
+                pinned: true,
+                delegate: _FilterPillsDelegate(
+                  summaryAsync: summaryAsync,
+                  selectedFilter: _selectedFilter,
+                  onFilterChanged: (status) {
+                    setState(() {
+                      _selectedFilter = status;
+                    });
+                  },
+                  buildPill: _buildInteractiveSummaryCard,
+                  theme: theme,
                 ),
               ),
 
@@ -346,5 +298,101 @@ class _IncomeScreenState extends ConsumerState<IncomeScreen> {
         ),
       ),
     );
+  }
+}
+
+class _FilterPillsDelegate extends SliverPersistentHeaderDelegate {
+  final AsyncValue<Map<String, dynamic>> summaryAsync;
+  final EntryStatus? selectedFilter;
+  final ValueChanged<EntryStatus?> onFilterChanged;
+  final Widget Function({
+    required String label,
+    required String value,
+    required Color color,
+    required IconData icon,
+    EntryStatus? filterStatus,
+    required Map<String, dynamic> summary,
+  }) buildPill;
+  final ThemeData theme;
+
+  _FilterPillsDelegate({
+    required this.summaryAsync,
+    required this.selectedFilter,
+    required this.onFilterChanged,
+    required this.buildPill,
+    required this.theme,
+  });
+
+  @override
+  double get minExtent => 66.0;
+
+  @override
+  double get maxExtent => 66.0;
+
+  @override
+  Widget build(BuildContext context, double shrinkOffset, bool overlapsContent) {
+    return Container(
+      color: theme.colorScheme.surface,
+      child: summaryAsync.when(
+        data: (summary) => Container(
+          height: 50,
+          margin: const EdgeInsets.symmetric(vertical: 8),
+          child: ListView(
+            scrollDirection: Axis.horizontal,
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            children: [
+              buildPill(
+                label: 'All',
+                value: summary['totalEntries'].toString(),
+                color: theme.colorScheme.primary,
+                icon: Icons.list_rounded,
+                filterStatus: null,
+                summary: summary,
+              ),
+              buildPill(
+                label: 'Due Now',
+                value: summary['dueCount'].toString(),
+                color: const Color(0xFFEF4444),
+                icon: Icons.warning_rounded,
+                filterStatus: EntryStatus.due,
+                summary: summary,
+              ),
+              buildPill(
+                label: 'Due Soon',
+                value: summary['soonCount'].toString(),
+                color: const Color(0xFFF59E0B),
+                icon: Icons.schedule_rounded,
+                filterStatus: EntryStatus.soon,
+                summary: summary,
+              ),
+              buildPill(
+                label: 'Not Due',
+                value: summary['notDueCount'].toString(),
+                color: const Color(0xFF6B7280),
+                icon: Icons.access_time_rounded,
+                filterStatus: EntryStatus.notDue,
+                summary: summary,
+              ),
+              buildPill(
+                label: 'Paid',
+                value: summary['paidTotal'].toStringAsFixed(0),
+                color: const Color(0xFF22C55E),
+                icon: Icons.check_circle_rounded,
+                filterStatus: EntryStatus.paid,
+                summary: summary,
+              ),
+            ],
+          ),
+        ),
+        loading: () => const SizedBox(height: 66),
+        error: (err, stack) => const SizedBox(height: 66),
+      ),
+    );
+  }
+
+  @override
+  bool shouldRebuild(_FilterPillsDelegate oldDelegate) {
+    return oldDelegate.selectedFilter != selectedFilter ||
+           oldDelegate.summaryAsync != summaryAsync;
   }
 }
