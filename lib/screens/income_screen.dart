@@ -3,7 +3,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../providers/providers.dart';
 import '../data/models/enums.dart';
 import '../data/models/income_entry.dart';
-import '../widgets/summary_card.dart';
 import '../widgets/entry_card.dart';
 
 class IncomeScreen extends ConsumerStatefulWidget {

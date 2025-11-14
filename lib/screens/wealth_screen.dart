@@ -4,8 +4,6 @@ import 'package:intl/intl.dart';
 import '../providers/providers.dart';
 import '../data/models/enums.dart';
 import '../data/models/wealth_entry.dart';
-import '../data/models/wealth_history.dart';
-import '../widgets/summary_card.dart';
 import '../widgets/wealth_card.dart';
 
 class WealthScreen extends ConsumerStatefulWidget {
@@ -357,14 +355,16 @@ class _WealthScreenState extends ConsumerState<WealthScreen> {
                   onPressed: () async {
                     final newBalance = double.tryParse(balanceController.text);
                     if (newBalance != null) {
+                      final navigator = Navigator.of(context);
+                      final scaffoldMessenger = ScaffoldMessenger.of(context);
                       await ref.read(wealthNotifierProvider.notifier).updateBalance(
                             id: entry.id,
                             newBalance: newBalance,
                             notes: notesController.text.isEmpty ? null : notesController.text,
                           );
                       if (mounted) {
-                        Navigator.pop(context);
-                        ScaffoldMessenger.of(context).showSnackBar(
+                        navigator.pop();
+                        scaffoldMessenger.showSnackBar(
                           const SnackBar(content: Text('Balance updated')),
                         );
                       }
