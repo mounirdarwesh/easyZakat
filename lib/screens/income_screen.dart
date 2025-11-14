@@ -88,90 +88,92 @@ class _IncomeScreenState extends ConsumerState<IncomeScreen> with SingleTickerPr
     final theme = Theme.of(context);
     final summaryAsync = ref.watch(summaryProvider);
 
-    return Column(
-      children: [
-        // Summary Cards
-        summaryAsync.when(
-          data: (summary) => Padding(
-            padding: const EdgeInsets.all(16),
-            child: GridView.count(
-              crossAxisCount: 2,
-              shrinkWrap: true,
-              physics: const NeverScrollableScrollPhysics(),
-              childAspectRatio: 1.5,
-              crossAxisSpacing: 12,
-              mainAxisSpacing: 12,
-              children: [
-                SummaryCard(
-                  label: 'Due Now',
-                  value: summary['dueCount'].toString(),
-                  color: const Color(0xFFEF4444),
-                  icon: Icons.warning_rounded,
+    return NestedScrollView(
+      headerSliverBuilder: (context, innerBoxIsScrolled) {
+        return [
+          // Summary Cards - Scrollable
+          SliverToBoxAdapter(
+            child: summaryAsync.when(
+              data: (summary) => Padding(
+                padding: const EdgeInsets.all(16),
+                child: GridView.count(
+                  crossAxisCount: 2,
+                  shrinkWrap: true,
+                  physics: const NeverScrollableScrollPhysics(),
+                  childAspectRatio: 1.5,
+                  crossAxisSpacing: 12,
+                  mainAxisSpacing: 12,
+                  children: [
+                    SummaryCard(
+                      label: 'Due Now',
+                      value: summary['dueCount'].toString(),
+                      color: const Color(0xFFEF4444),
+                      icon: Icons.warning_rounded,
+                    ),
+                    SummaryCard(
+                      label: 'Due in 30 Days',
+                      value: summary['soonCount'].toString(),
+                      color: const Color(0xFFF59E0B),
+                      icon: Icons.schedule_rounded,
+                    ),
+                    SummaryCard(
+                      label: 'Total Paid',
+                      value: '€${summary['paidTotal'].toStringAsFixed(0)}',
+                      color: const Color(0xFF22C55E),
+                      icon: Icons.check_circle_rounded,
+                    ),
+                    SummaryCard(
+                      label: 'Pending Zakat',
+                      value: '€${summary['pendingTotal'].toStringAsFixed(0)}',
+                      color: theme.colorScheme.primary,
+                      icon: Icons.account_balance_wallet_rounded,
+                    ),
+                  ],
                 ),
-                SummaryCard(
-                  label: 'Due in 30 Days',
-                  value: summary['soonCount'].toString(),
-                  color: const Color(0xFFF59E0B),
-                  icon: Icons.schedule_rounded,
-                ),
-                SummaryCard(
-                  label: 'Total Paid',
-                  value: '€${summary['paidTotal'].toStringAsFixed(0)}',
-                  color: const Color(0xFF22C55E),
-                  icon: Icons.check_circle_rounded,
-                ),
-                SummaryCard(
-                  label: 'Pending Zakat',
-                  value: '€${summary['pendingTotal'].toStringAsFixed(0)}',
-                  color: theme.colorScheme.primary,
-                  icon: Icons.account_balance_wallet_rounded,
-                ),
-              ],
-            ),
-          ),
-          loading: () => const Center(child: CircularProgressIndicator()),
-          error: (err, stack) => Center(child: Text('Error: $err')),
-        ),
-
-        // Tabs
-        Container(
-          decoration: BoxDecoration(
-            color: theme.colorScheme.surfaceContainerHighest.withValues(alpha: 0.3),
-            border: Border(
-              bottom: BorderSide(
-                color: theme.colorScheme.outlineVariant,
-                width: 1,
+              ),
+              loading: () => const Padding(
+                padding: EdgeInsets.all(50),
+                child: Center(child: CircularProgressIndicator()),
+              ),
+              error: (err, stack) => Padding(
+                padding: const EdgeInsets.all(16),
+                child: Center(child: Text('Error: $err')),
               ),
             ),
           ),
-          child: TabBar(
-            controller: _tabController,
-            isScrollable: true,
-            tabAlignment: TabAlignment.start,
-            labelColor: theme.colorScheme.primary,
-            unselectedLabelColor: theme.colorScheme.onSurface.withValues(alpha: 0.6),
-            indicatorColor: theme.colorScheme.primary,
-            tabs: const [
-              Tab(text: 'All'),
-              Tab(text: 'Due'),
-              Tab(text: 'Due Soon'),
-              Tab(text: 'Not Due'),
-              Tab(text: 'Paid'),
-            ],
-          ),
-        ),
 
-        // Entries List
-        Expanded(
-          child: TabBarView(
-            controller: _tabController,
-            children: List.generate(5, (index) {
-              final status = _getStatusForTab(index);
-              return _buildEntriesList(status);
-            }),
+          // Sticky Tab Bar
+          SliverPersistentHeader(
+            pinned: true,
+            delegate: _StickyTabBarDelegate(
+              TabBar(
+                controller: _tabController,
+                isScrollable: true,
+                tabAlignment: TabAlignment.start,
+                labelColor: theme.colorScheme.primary,
+                unselectedLabelColor: theme.colorScheme.onSurface.withValues(alpha: 0.6),
+                indicatorColor: theme.colorScheme.primary,
+                tabs: const [
+                  Tab(text: 'All'),
+                  Tab(text: 'Due'),
+                  Tab(text: 'Due Soon'),
+                  Tab(text: 'Not Due'),
+                  Tab(text: 'Paid'),
+                ],
+              ),
+              theme.colorScheme.surface,
+              theme.colorScheme.outlineVariant,
+            ),
           ),
-        ),
-      ],
+        ];
+      },
+      body: TabBarView(
+        controller: _tabController,
+        children: List.generate(5, (index) {
+          final status = _getStatusForTab(index);
+          return _buildEntriesList(status);
+        }),
+      ),
     );
   }
 
@@ -298,5 +300,40 @@ class _IncomeScreenState extends ConsumerState<IncomeScreen> with SingleTickerPr
         ),
       ),
     );
+  }
+}
+
+class _StickyTabBarDelegate extends SliverPersistentHeaderDelegate {
+  final TabBar tabBar;
+  final Color backgroundColor;
+  final Color borderColor;
+
+  _StickyTabBarDelegate(this.tabBar, this.backgroundColor, this.borderColor);
+
+  @override
+  double get minExtent => tabBar.preferredSize.height;
+
+  @override
+  double get maxExtent => tabBar.preferredSize.height;
+
+  @override
+  Widget build(BuildContext context, double shrinkOffset, bool overlapsContent) {
+    return Container(
+      decoration: BoxDecoration(
+        color: backgroundColor,
+        border: Border(
+          bottom: BorderSide(
+            color: borderColor,
+            width: 1,
+          ),
+        ),
+      ),
+      child: tabBar,
+    );
+  }
+
+  @override
+  bool shouldRebuild(_StickyTabBarDelegate oldDelegate) {
+    return false;
   }
 }
