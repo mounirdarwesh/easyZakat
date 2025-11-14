@@ -4,6 +4,7 @@ import 'package:intl/intl.dart';
 import '../providers/providers.dart';
 import '../data/models/enums.dart';
 import '../data/models/wealth_entry.dart';
+import '../data/models/wealth_history.dart';
 import '../widgets/summary_card.dart';
 import '../widgets/wealth_card.dart';
 
@@ -14,37 +15,8 @@ class WealthScreen extends ConsumerStatefulWidget {
   ConsumerState<WealthScreen> createState() => _WealthScreenState();
 }
 
-class _WealthScreenState extends ConsumerState<WealthScreen> with SingleTickerProviderStateMixin {
-  late TabController _tabController;
-
-  @override
-  void initState() {
-    super.initState();
-    _tabController = TabController(length: 5, vsync: this);
-  }
-
-  @override
-  void dispose() {
-    _tabController.dispose();
-    super.dispose();
-  }
-
-  EntryStatus? _getStatusForTab(int index) {
-    switch (index) {
-      case 0:
-        return null; // All
-      case 1:
-        return EntryStatus.due;
-      case 2:
-        return EntryStatus.soon;
-      case 3:
-        return EntryStatus.notDue;
-      case 4:
-        return EntryStatus.paid;
-      default:
-        return null;
-    }
-  }
+class _WealthScreenState extends ConsumerState<WealthScreen> {
+  EntryStatus? _selectedFilter;
 
   /// Get priority value for status (lower = higher priority)
   int _getStatusPriority(EntryStatus status) {
@@ -84,166 +56,237 @@ class _WealthScreenState extends ConsumerState<WealthScreen> with SingleTickerPr
     });
   }
 
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final summaryAsync = ref.watch(wealthSummaryProvider);
+  Widget _buildInteractiveSummaryCard({
+    required String label,
+    required String value,
+    required Color color,
+    required IconData icon,
+    EntryStatus? filterStatus,
+    required Map<String, dynamic> summary,
+  }) {
+    final isActive = _selectedFilter == filterStatus;
 
-    return NestedScrollView(
-      headerSliverBuilder: (context, innerBoxIsScrolled) {
-        return [
-          // Summary Cards - Scrollable
-          SliverToBoxAdapter(
-            child: summaryAsync.when(
-              data: (summary) => Padding(
-                padding: const EdgeInsets.all(16),
-                child: GridView.count(
-                  crossAxisCount: 2,
-                  shrinkWrap: true,
-                  physics: const NeverScrollableScrollPhysics(),
-                  childAspectRatio: 1.5,
-                  crossAxisSpacing: 12,
-                  mainAxisSpacing: 12,
-                  children: [
-                    SummaryCard(
-                      label: 'Due Now',
-                      value: summary['dueCount'].toString(),
-                      color: const Color(0xFFEF4444),
-                      icon: Icons.warning_rounded,
-                    ),
-                    SummaryCard(
-                      label: 'Due in 30 Days',
-                      value: summary['soonCount'].toString(),
-                      color: const Color(0xFFF59E0B),
-                      icon: Icons.schedule_rounded,
-                    ),
-                    SummaryCard(
-                      label: 'Total Paid',
-                      value: '€${summary['paidTotal'].toStringAsFixed(0)}',
-                      color: const Color(0xFF22C55E),
-                      icon: Icons.check_circle_rounded,
-                    ),
-                    SummaryCard(
-                      label: 'Total Balance',
-                      value: '€${summary['totalBalance'].toStringAsFixed(0)}',
-                      color: theme.colorScheme.primary,
-                      icon: Icons.account_balance_rounded,
-                    ),
-                  ],
+    return GestureDetector(
+      onTap: filterStatus != null ? () {
+        setState(() {
+          // Toggle filter: if already selected, deselect (show all)
+          _selectedFilter = isActive ? null : filterStatus;
+        });
+      } : null,
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 200),
+        decoration: BoxDecoration(
+          color: Theme.of(context).colorScheme.surfaceContainerHighest,
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(
+            color: isActive ? color : Colors.transparent,
+            width: isActive ? 2 : 0,
+          ),
+        ),
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Icon(
+                  icon,
+                  color: color,
+                  size: 20,
                 ),
-              ),
-              loading: () => const Padding(
-                padding: EdgeInsets.all(50),
-                child: Center(child: CircularProgressIndicator()),
-              ),
-              error: (err, stack) => Padding(
-                padding: const EdgeInsets.all(16),
-                child: Center(child: Text('Error: $err')),
+                const SizedBox(width: 8),
+                Text(
+                  label,
+                  style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                    color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.6),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 8),
+            Text(
+              value,
+              style: Theme.of(context).textTheme.headlineMedium?.copyWith(
+                fontWeight: FontWeight.bold,
+                color: color,
               ),
             ),
-          ),
-
-          // Sticky Tab Bar
-          SliverPersistentHeader(
-            pinned: true,
-            delegate: _StickyTabBarDelegate(
-              TabBar(
-                controller: _tabController,
-                isScrollable: true,
-                tabAlignment: TabAlignment.start,
-                labelColor: theme.colorScheme.primary,
-                unselectedLabelColor: theme.colorScheme.onSurface.withValues(alpha: 0.6),
-                indicatorColor: theme.colorScheme.primary,
-                tabs: const [
-                  Tab(text: 'All'),
-                  Tab(text: 'Due'),
-                  Tab(text: 'Due Soon'),
-                  Tab(text: 'Not Due'),
-                  Tab(text: 'Paid'),
-                ],
-              ),
-              theme.colorScheme.surface,
-              theme.colorScheme.outlineVariant,
-            ),
-          ),
-        ];
-      },
-      body: TabBarView(
-        controller: _tabController,
-        children: List.generate(5, (index) {
-          final status = _getStatusForTab(index);
-          return _buildEntriesList(status);
-        }),
+          ],
+        ),
       ),
     );
   }
 
-  Widget _buildEntriesList(EntryStatus? status) {
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final summaryAsync = ref.watch(wealthSummaryProvider);
     final entriesAsync = ref.watch(wealthNotifierProvider);
 
-    return entriesAsync.when(
-      data: (allEntries) {
-        final now = DateTime.now();
-
-        // Filter entries based on status
-        var entries = status == null
-            ? allEntries.toList()
-            : allEntries.where((e) => e.getStatus(now) == status).toList();
-
-        // Sort entries: Status → Hawl Date → Name
-        entries = _sortEntries(entries, now);
-
-        if (entries.isEmpty) {
-          return Center(
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Icon(
-                  Icons.account_balance_wallet_outlined,
-                  size: 64,
-                  color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.3),
+    return Column(
+      children: [
+        Expanded(
+          child: CustomScrollView(
+            slivers: [
+              // Summary Cards - Scrollable and Clickable
+              SliverToBoxAdapter(
+                child: summaryAsync.when(
+                  data: (summary) => Padding(
+                    padding: const EdgeInsets.all(16),
+                    child: Column(
+                      children: [
+                        GridView.count(
+                          crossAxisCount: 2,
+                          shrinkWrap: true,
+                          physics: const NeverScrollableScrollPhysics(),
+                          childAspectRatio: 1.5,
+                          crossAxisSpacing: 12,
+                          mainAxisSpacing: 12,
+                          children: [
+                            _buildInteractiveSummaryCard(
+                              label: 'Due Now',
+                              value: summary['dueCount'].toString(),
+                              color: const Color(0xFFEF4444),
+                              icon: Icons.warning_rounded,
+                              filterStatus: EntryStatus.due,
+                              summary: summary,
+                            ),
+                            _buildInteractiveSummaryCard(
+                              label: 'Due in 30 Days',
+                              value: summary['soonCount'].toString(),
+                              color: const Color(0xFFF59E0B),
+                              icon: Icons.schedule_rounded,
+                              filterStatus: EntryStatus.soon,
+                              summary: summary,
+                            ),
+                            _buildInteractiveSummaryCard(
+                              label: 'Total Paid',
+                              value: '€${summary['paidTotal'].toStringAsFixed(0)}',
+                              color: const Color(0xFF22C55E),
+                              icon: Icons.check_circle_rounded,
+                              filterStatus: EntryStatus.paid,
+                              summary: summary,
+                            ),
+                            _buildInteractiveSummaryCard(
+                              label: 'Total Balance',
+                              value: '€${summary['totalBalance'].toStringAsFixed(0)}',
+                              color: theme.colorScheme.primary,
+                              icon: Icons.account_balance_rounded,
+                              filterStatus: null, // This shows total balance, not a filter
+                              summary: summary,
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
+                  loading: () => const Padding(
+                    padding: EdgeInsets.all(50),
+                    child: Center(child: CircularProgressIndicator()),
+                  ),
+                  error: (err, stack) => Padding(
+                    padding: const EdgeInsets.all(16),
+                    child: Center(child: Text('Error: $err')),
+                  ),
                 ),
-                const SizedBox(height: 16),
-                Text(
-                  'No wealth assets found',
-                  style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                        color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.5),
+              ),
+
+              // Filter Chips - Sticky
+              SliverPersistentHeader(
+                pinned: true,
+                delegate: _FilterChipsDelegate(
+                  selectedFilter: _selectedFilter,
+                  onFilterChanged: (filter) {
+                    setState(() {
+                      _selectedFilter = filter;
+                    });
+                  },
+                  entriesAsync: entriesAsync,
+                ),
+              ),
+
+              // Entries List
+              entriesAsync.when(
+                data: (allEntries) {
+                  final now = DateTime.now();
+
+                  // Filter entries based on selected filter
+                  var entries = _selectedFilter == null
+                      ? allEntries.toList()
+                      : allEntries.where((e) => e.getStatus(now) == _selectedFilter).toList();
+
+                  // Sort entries
+                  entries = _sortEntries(entries, now);
+
+                  if (entries.isEmpty) {
+                    return SliverFillRemaining(
+                      child: Center(
+                        child: Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Icon(
+                              Icons.account_balance_wallet_outlined,
+                              size: 64,
+                              color: theme.colorScheme.onSurface.withValues(alpha: 0.3),
+                            ),
+                            const SizedBox(height: 16),
+                            Text(
+                              _selectedFilter == null
+                                  ? 'No wealth assets found'
+                                  : 'No ${_selectedFilter?.name ?? ''} assets',
+                              style: theme.textTheme.titleMedium?.copyWith(
+                                color: theme.colorScheme.onSurface.withValues(alpha: 0.5),
+                              ),
+                            ),
+                            const SizedBox(height: 8),
+                            Text(
+                              'Add your first wealth asset to start tracking',
+                              style: theme.textTheme.bodySmall?.copyWith(
+                                color: theme.colorScheme.onSurface.withValues(alpha: 0.5),
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
-                ),
-                const SizedBox(height: 8),
-                Text(
-                  'Add your first wealth asset to start tracking',
-                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                        color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.5),
-                      ),
-                ),
-              ],
-            ),
-          );
-        }
+                    );
+                  }
 
-        return ListView.builder(
-          padding: const EdgeInsets.only(top: 8, bottom: 80),
-          itemCount: entries.length,
-          itemBuilder: (context, index) {
-            final entry = entries[index];
-            return WealthCard(
-              entry: entry,
-              onTap: () {
-                _showEntryDetails(entry);
-              },
-              onMarkPaid: () async {
-                await ref.read(wealthNotifierProvider.notifier).markAsPaid(entry.id);
-              },
-              onUpdateBalance: () {
-                _showUpdateBalanceDialog(entry);
-              },
-            );
-          },
-        );
-      },
-      loading: () => const Center(child: CircularProgressIndicator()),
-      error: (err, stack) => Center(child: Text('Error: $err')),
+                  return SliverPadding(
+                    padding: const EdgeInsets.only(top: 8, bottom: 80, left: 0, right: 0),
+                    sliver: SliverList(
+                      delegate: SliverChildBuilderDelegate(
+                        (context, index) {
+                          final entry = entries[index];
+                          return WealthCard(
+                            entry: entry,
+                            onTap: () {
+                              _showEntryDetails(entry);
+                            },
+                            onMarkPaid: () async {
+                              await ref.read(wealthNotifierProvider.notifier).markAsPaid(entry.id);
+                            },
+                            onUpdateBalance: () {
+                              _showUpdateBalanceDialog(entry);
+                            },
+                          );
+                        },
+                        childCount: entries.length,
+                      ),
+                    ),
+                  );
+                },
+                loading: () => const SliverFillRemaining(
+                  child: Center(child: CircularProgressIndicator()),
+                ),
+                error: (err, stack) => SliverFillRemaining(
+                  child: Center(child: Text('Error: $err')),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
     );
   }
 
@@ -251,60 +294,84 @@ class _WealthScreenState extends ConsumerState<WealthScreen> with SingleTickerPr
     final balanceController = TextEditingController(text: entry.currentBalance.toStringAsFixed(2));
     final notesController = TextEditingController();
 
-    showDialog(
+    showModalBottomSheet(
       context: context,
-      builder: (context) => AlertDialog(
-        title: Text('Update ${entry.name}'),
-        content: Column(
+      isScrollControlled: true,
+      builder: (context) => Padding(
+        padding: EdgeInsets.only(
+          bottom: MediaQuery.of(context).viewInsets.bottom,
+          left: 24,
+          right: 24,
+          top: 24,
+        ),
+        child: Column(
           mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
+            Text(
+              'Update Balance',
+              style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                    fontWeight: FontWeight.bold,
+                  ),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              entry.name,
+              style: Theme.of(context).textTheme.bodyLarge,
+            ),
+            const SizedBox(height: 24),
             TextField(
               controller: balanceController,
-              keyboardType: const TextInputType.numberWithOptions(decimal: true),
+              keyboardType: TextInputType.numberWithOptions(decimal: true),
               decoration: InputDecoration(
                 labelText: 'New Balance',
-                prefixText: '${entry.currency.symbol} ',
-                border: const OutlineInputBorder(),
+                prefixText: '€',
+                border: OutlineInputBorder(),
               ),
+              autofocus: true,
             ),
             const SizedBox(height: 16),
             TextField(
               controller: notesController,
-              decoration: const InputDecoration(
-                labelText: 'Notes (Optional)',
+              decoration: InputDecoration(
+                labelText: 'Notes (optional)',
                 border: OutlineInputBorder(),
               ),
               maxLines: 2,
             ),
+            const SizedBox(height: 24),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.end,
+              children: [
+                TextButton(
+                  onPressed: () => Navigator.pop(context),
+                  child: const Text('Cancel'),
+                ),
+                const SizedBox(width: 8),
+                FilledButton(
+                  onPressed: () async {
+                    final newBalance = double.tryParse(balanceController.text);
+                    if (newBalance != null) {
+                      await ref.read(wealthNotifierProvider.notifier).updateBalance(
+                            id: entry.id,
+                            newBalance: newBalance,
+                            notes: notesController.text.isEmpty ? null : notesController.text,
+                          );
+                      if (mounted) {
+                        Navigator.pop(context);
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          const SnackBar(content: Text('Balance updated')),
+                        );
+                      }
+                    }
+                  },
+                  child: const Text('Update'),
+                ),
+              ],
+            ),
+            const SizedBox(height: 24),
           ],
         ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: const Text('Cancel'),
-          ),
-          FilledButton(
-            onPressed: () async {
-              final newBalance = double.tryParse(balanceController.text);
-              if (newBalance != null && newBalance >= 0) {
-                final navigator = Navigator.of(context);
-                final scaffoldMessenger = ScaffoldMessenger.of(context);
-                await ref.read(wealthNotifierProvider.notifier).updateBalance(
-                      id: entry.id,
-                      newBalance: newBalance,
-                      notes: notesController.text.isEmpty ? null : notesController.text,
-                    );
-                if (mounted) {
-                  navigator.pop();
-                  scaffoldMessenger.showSnackBar(
-                    const SnackBar(content: Text('Balance updated')),
-                  );
-                }
-              }
-            },
-            child: const Text('Update'),
-          ),
-        ],
       ),
     );
   }
@@ -327,7 +394,7 @@ class _WealthScreenState extends ConsumerState<WealthScreen> with SingleTickerPr
             const SizedBox(height: 24),
             ListTile(
               leading: const Icon(Icons.history),
-              title: const Text('View History'),
+              title: const Text('View Balance History'),
               onTap: () {
                 Navigator.pop(context);
                 _showBalanceHistory(entry);
@@ -345,7 +412,7 @@ class _WealthScreenState extends ConsumerState<WealthScreen> with SingleTickerPr
                   context: context,
                   builder: (context) => AlertDialog(
                     title: const Text('Delete Asset'),
-                    content: const Text('Are you sure you want to delete this wealth asset?'),
+                    content: const Text('Are you sure you want to delete this asset? This will also delete all balance history.'),
                     actions: [
                       TextButton(
                         onPressed: () => Navigator.pop(context, false),
@@ -384,81 +451,178 @@ class _WealthScreenState extends ConsumerState<WealthScreen> with SingleTickerPr
         builder: (context, ref, child) {
           final historyAsync = ref.watch(wealthHistoryProvider(entry.id));
 
-          return DraggableScrollableSheet(
-            initialChildSize: 0.7,
-            maxChildSize: 0.9,
-            minChildSize: 0.5,
-            expand: false,
-            builder: (context, scrollController) => Padding(
-              padding: const EdgeInsets.all(24),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'Balance History',
-                    style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                          fontWeight: FontWeight.bold,
-                        ),
-                  ),
-                  const SizedBox(height: 16),
+          return historyAsync.when(
+            loading: () => const Center(child: CircularProgressIndicator()),
+            error: (err, stack) => Center(child: Text('Error: $err')),
+            data: (history) {
+          final dateFormat = DateFormat('MMM d, yyyy');
+          final timeFormat = DateFormat('h:mm a');
+
+          return Container(
+            height: MediaQuery.of(context).size.height * 0.75,
+            padding: const EdgeInsets.all(24),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Balance History',
+                  style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                        fontWeight: FontWeight.bold,
+                      ),
+                ),
+                Text(
+                  entry.name,
+                  style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+                        color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.6),
+                      ),
+                ),
+                const SizedBox(height: 24),
+                if (history.isEmpty)
                   Expanded(
-                    child: historyAsync.when(
-                      data: (history) {
-                        if (history.isEmpty) {
-                          return const Center(
-                            child: Text('No balance changes recorded yet'),
-                          );
-                        }
+                    child: Center(
+                      child: Text(
+                        'No balance changes recorded',
+                        style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+                              color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.5),
+                            ),
+                      ),
+                    ),
+                  )
+                else
+                  Expanded(
+                    child: ListView.builder(
+                      itemCount: history.length,
+                      itemBuilder: (context, index) {
+                        final item = history[index];
+                        final changeAmount = item.newBalance - item.previousBalance;
+                        final changePercent = item.previousBalance != 0
+                            ? ((changeAmount / item.previousBalance) * 100)
+                            : 0.0;
+                        final isIncrease = changeAmount > 0;
 
-                        return ListView.builder(
-                          controller: scrollController,
-                          itemCount: history.length,
-                          itemBuilder: (context, index) {
-                            final record = history[index];
-                            final isIncrease = record.isIncrease;
-                            final color = isIncrease ? Colors.green : Colors.red;
-                            final icon = isIncrease ? Icons.arrow_upward : Icons.arrow_downward;
-
-                            return Card(
-                              margin: const EdgeInsets.only(bottom: 8),
-                              child: ListTile(
-                                leading: CircleAvatar(
-                                  backgroundColor: color.withValues(alpha: 0.1),
-                                  child: Icon(icon, color: color, size: 20),
-                                ),
-                                title: Text(
-                                  '${entry.currency.symbol}${record.previousBalance.toStringAsFixed(2)} → '
-                                  '${entry.currency.symbol}${record.newBalance.toStringAsFixed(2)}',
-                                  style: const TextStyle(fontFamily: 'monospace'),
-                                ),
-                                subtitle: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
+                        return Card(
+                          margin: const EdgeInsets.only(bottom: 12),
+                          child: Padding(
+                            padding: const EdgeInsets.all(16),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Row(
                                   children: [
                                     Text(
-                                      '${isIncrease ? '+' : ''}${entry.currency.symbol}${record.changeAmount.toStringAsFixed(2)} '
-                                      '(${record.changePercentage.toStringAsFixed(1)}%)',
-                                      style: TextStyle(color: color, fontWeight: FontWeight.w500),
+                                      dateFormat.format(item.changedAt),
+                                      style: Theme.of(context).textTheme.titleSmall,
                                     ),
-                                    if (record.notes != null && record.notes!.isNotEmpty)
-                                      Text(record.notes!),
+                                    const SizedBox(width: 8),
+                                    Text(
+                                      timeFormat.format(item.changedAt),
+                                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                                            color: Theme.of(context)
+                                                .colorScheme
+                                                .onSurface
+                                                .withValues(alpha: 0.6),
+                                          ),
+                                    ),
                                   ],
                                 ),
-                                trailing: Text(
-                                  DateFormat('dd MMM yyyy').format(record.changedAt),
-                                  style: Theme.of(context).textTheme.bodySmall,
+                                const SizedBox(height: 8),
+                                Row(
+                                  children: [
+                                    Column(
+                                      crossAxisAlignment: CrossAxisAlignment.start,
+                                      children: [
+                                        Text(
+                                          'Previous',
+                                          style: Theme.of(context).textTheme.labelSmall,
+                                        ),
+                                        Text(
+                                          '€${item.previousBalance.toStringAsFixed(2)}',
+                                          style: Theme.of(context).textTheme.bodyLarge,
+                                        ),
+                                      ],
+                                    ),
+                                    const SizedBox(width: 24),
+                                    Icon(
+                                      Icons.arrow_forward,
+                                      size: 20,
+                                      color: Theme.of(context)
+                                          .colorScheme
+                                          .onSurface
+                                          .withValues(alpha: 0.5),
+                                    ),
+                                    const SizedBox(width: 24),
+                                    Column(
+                                      crossAxisAlignment: CrossAxisAlignment.start,
+                                      children: [
+                                        Text(
+                                          'New',
+                                          style: Theme.of(context).textTheme.labelSmall,
+                                        ),
+                                        Text(
+                                          '€${item.newBalance.toStringAsFixed(2)}',
+                                          style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+                                                fontWeight: FontWeight.bold,
+                                              ),
+                                        ),
+                                      ],
+                                    ),
+                                    const Spacer(),
+                                    Chip(
+                                      label: Row(
+                                        mainAxisSize: MainAxisSize.min,
+                                        children: [
+                                          Icon(
+                                            isIncrease
+                                                ? Icons.trending_up
+                                                : Icons.trending_down,
+                                            size: 16,
+                                            color: isIncrease
+                                                ? Colors.green
+                                                : Colors.red,
+                                          ),
+                                          const SizedBox(width: 4),
+                                          Text(
+                                            '${isIncrease ? '+' : ''}${changePercent.toStringAsFixed(1)}%',
+                                            style: TextStyle(
+                                              color: isIncrease
+                                                  ? Colors.green
+                                                  : Colors.red,
+                                              fontWeight: FontWeight.bold,
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                      backgroundColor: (isIncrease
+                                              ? Colors.green
+                                              : Colors.red)
+                                          .withValues(alpha: 0.1),
+                                    ),
+                                  ],
                                 ),
-                              ),
-                            );
-                          },
+                                if (item.notes != null && item.notes!.isNotEmpty) ...[
+                                  const SizedBox(height: 8),
+                                  Text(
+                                    item.notes!,
+                                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                                          fontStyle: FontStyle.italic,
+                                          color: Theme.of(context)
+                                              .colorScheme
+                                              .onSurface
+                                              .withValues(alpha: 0.6),
+                                        ),
+                                  ),
+                                ],
+                              ],
+                            ),
+                          ),
                         );
                       },
-                      loading: () => const Center(child: CircularProgressIndicator()),
-                      error: (err, stack) => Center(child: Text('Error: $err')),
                     ),
                   ),
-                ],
-              ),
+              ],
             ),
+          );
+            },
           );
         },
       ),
@@ -466,37 +630,108 @@ class _WealthScreenState extends ConsumerState<WealthScreen> with SingleTickerPr
   }
 }
 
-class _StickyTabBarDelegate extends SliverPersistentHeaderDelegate {
-  final TabBar tabBar;
-  final Color backgroundColor;
-  final Color borderColor;
+class _FilterChipsDelegate extends SliverPersistentHeaderDelegate {
+  final EntryStatus? selectedFilter;
+  final ValueChanged<EntryStatus?> onFilterChanged;
+  final AsyncValue<List<WealthEntry>> entriesAsync;
 
-  _StickyTabBarDelegate(this.tabBar, this.backgroundColor, this.borderColor);
+  _FilterChipsDelegate({
+    required this.selectedFilter,
+    required this.onFilterChanged,
+    required this.entriesAsync,
+  });
 
   @override
-  double get minExtent => tabBar.preferredSize.height;
+  double get minExtent => 56.0;
 
   @override
-  double get maxExtent => tabBar.preferredSize.height;
+  double get maxExtent => 56.0;
 
   @override
   Widget build(BuildContext context, double shrinkOffset, bool overlapsContent) {
+    final theme = Theme.of(context);
+    final now = DateTime.now();
+
+    // Calculate counts for each status
+    final counts = <EntryStatus?, int>{};
+    if (entriesAsync.hasValue) {
+      final entries = entriesAsync.value!;
+      counts[null] = entries.length; // All
+      counts[EntryStatus.due] = entries.where((e) => e.getStatus(now) == EntryStatus.due).length;
+      counts[EntryStatus.soon] = entries.where((e) => e.getStatus(now) == EntryStatus.soon).length;
+      counts[EntryStatus.notDue] = entries.where((e) => e.getStatus(now) == EntryStatus.notDue).length;
+      counts[EntryStatus.paid] = entries.where((e) => e.getStatus(now) == EntryStatus.paid).length;
+    }
+
     return Container(
-      decoration: BoxDecoration(
-        color: backgroundColor,
-        border: Border(
-          bottom: BorderSide(
-            color: borderColor,
-            width: 1,
-          ),
+      color: theme.colorScheme.surface,
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+      child: SingleChildScrollView(
+        scrollDirection: Axis.horizontal,
+        child: Row(
+          children: [
+            // All filter chip
+            Padding(
+              padding: const EdgeInsets.only(right: 8),
+              child: FilterChip(
+                label: Text('All${counts[null] != null ? ' (${counts[null]})' : ''}'),
+                selected: selectedFilter == null,
+                onSelected: (_) => onFilterChanged(null),
+                backgroundColor: theme.colorScheme.surfaceContainerHighest,
+                selectedColor: theme.colorScheme.primaryContainer,
+                checkmarkColor: theme.colorScheme.primary,
+                labelStyle: TextStyle(
+                  color: selectedFilter == null
+                      ? theme.colorScheme.primary
+                      : theme.colorScheme.onSurface,
+                ),
+              ),
+            ),
+            // Status filter chips
+            ...EntryStatus.values.map((status) {
+              final count = counts[status] ?? 0;
+              final label = status == EntryStatus.soon ? 'Due Soon' :
+                           status == EntryStatus.notDue ? 'Not Due' :
+                           status.name.substring(0, 1).toUpperCase() + status.name.substring(1);
+
+              return Padding(
+                padding: const EdgeInsets.only(right: 8),
+                child: FilterChip(
+                  label: Text('$label${count > 0 ? ' ($count)' : ''}'),
+                  selected: selectedFilter == status,
+                  onSelected: (_) => onFilterChanged(status),
+                  backgroundColor: theme.colorScheme.surfaceContainerHighest,
+                  selectedColor: _getStatusColor(status).withValues(alpha: 0.2),
+                  checkmarkColor: _getStatusColor(status),
+                  labelStyle: TextStyle(
+                    color: selectedFilter == status
+                        ? _getStatusColor(status)
+                        : theme.colorScheme.onSurface,
+                  ),
+                ),
+              );
+            }),
+          ],
         ),
       ),
-      child: tabBar,
     );
   }
 
+  Color _getStatusColor(EntryStatus status) {
+    switch (status) {
+      case EntryStatus.due:
+        return const Color(0xFFEF4444);
+      case EntryStatus.soon:
+        return const Color(0xFFF59E0B);
+      case EntryStatus.notDue:
+        return const Color(0xFF6B7280);
+      case EntryStatus.paid:
+        return const Color(0xFF22C55E);
+    }
+  }
+
   @override
-  bool shouldRebuild(_StickyTabBarDelegate oldDelegate) {
-    return false;
+  bool shouldRebuild(_FilterChipsDelegate oldDelegate) {
+    return oldDelegate.selectedFilter != selectedFilter;
   }
 }
