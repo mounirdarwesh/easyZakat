@@ -4,6 +4,7 @@ import '../providers/providers.dart';
 import '../services/export_service.dart';
 import 'income_screen.dart';
 import 'wealth_screen.dart';
+import 'statistics_screen.dart';
 import 'add_edit_entry_screen.dart';
 import 'add_edit_wealth_screen.dart';
 
@@ -22,11 +23,13 @@ class _HomeScreenState extends ConsumerState<HomeScreen> with SingleTickerProvid
   final List<String> _titles = const [
     'Income Entries',
     'Wealth Assets',
+    'Statistics',
   ];
 
   final List<String> _subtitles = const [
     'Track each income\'s hawl cycle',
     'Track your wealth and assets',
+    'Combined overview of all zakat',
   ];
 
   @override
@@ -66,6 +69,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> with SingleTickerProvid
         return const IncomeScreen();
       case 1:
         return const WealthScreen();
+      case 2:
+        return const StatisticsScreen();
       default:
         return const IncomeScreen();
     }
@@ -96,36 +101,37 @@ class _HomeScreenState extends ConsumerState<HomeScreen> with SingleTickerProvid
           ],
         ),
         actions: [
-          // Export button
-          IconButton(
-            icon: const Icon(Icons.file_download_outlined),
-            tooltip: 'Export CSV',
-            onPressed: () async {
-              if (_selectedIndex == 0) {
-                // Export income entries
-                final entries = entriesAsync.value;
-                if (entries != null && entries.isNotEmpty) {
-                  await ExportService.exportToCSV(entries);
-                  if (context.mounted) {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(content: Text('Income entries exported successfully!')),
-                    );
+          // Export button - hide on statistics tab
+          if (_selectedIndex != 2)
+            IconButton(
+              icon: const Icon(Icons.file_download_outlined),
+              tooltip: 'Export CSV',
+              onPressed: () async {
+                if (_selectedIndex == 0) {
+                  // Export income entries
+                  final entries = entriesAsync.value;
+                  if (entries != null && entries.isNotEmpty) {
+                    await ExportService.exportToCSV(entries);
+                    if (context.mounted) {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(content: Text('Income entries exported successfully!')),
+                      );
+                    }
+                  }
+                } else {
+                  // Export wealth entries
+                  final wealthEntries = wealthAsync.value;
+                  if (wealthEntries != null && wealthEntries.isNotEmpty) {
+                    await ExportService.exportWealthToCSV(wealthEntries);
+                    if (context.mounted) {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(content: Text('Wealth assets exported successfully!')),
+                      );
+                    }
                   }
                 }
-              } else {
-                // Export wealth entries
-                final wealthEntries = wealthAsync.value;
-                if (wealthEntries != null && wealthEntries.isNotEmpty) {
-                  await ExportService.exportWealthToCSV(wealthEntries);
-                  if (context.mounted) {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(content: Text('Wealth assets exported successfully!')),
-                    );
-                  }
-                }
-              }
-            },
-          ),
+              },
+            ),
         ],
       ),
       body: FadeTransition(
@@ -146,29 +152,36 @@ class _HomeScreenState extends ConsumerState<HomeScreen> with SingleTickerProvid
             selectedIcon: Icon(Icons.account_balance_wallet),
             label: 'Wealth',
           ),
+          NavigationDestination(
+            icon: Icon(Icons.bar_chart_outlined),
+            selectedIcon: Icon(Icons.bar_chart),
+            label: 'Statistics',
+          ),
         ],
       ),
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: () {
-          if (_selectedIndex == 0) {
-            // Add income entry
-            Navigator.of(context).push(
-              MaterialPageRoute(
-                builder: (context) => const AddEditEntryScreen(),
-              ),
-            );
-          } else {
-            // Add wealth asset
-            Navigator.of(context).push(
-              MaterialPageRoute(
-                builder: (context) => const AddEditWealthScreen(),
-              ),
-            );
-          }
-        },
-        icon: const Icon(Icons.add),
-        label: Text(_selectedIndex == 0 ? 'Add Income' : 'Add Asset'),
-      ),
+      floatingActionButton: _selectedIndex == 2
+          ? null // No FAB on statistics tab
+          : FloatingActionButton.extended(
+              onPressed: () {
+                if (_selectedIndex == 0) {
+                  // Add income entry
+                  Navigator.of(context).push(
+                    MaterialPageRoute(
+                      builder: (context) => const AddEditEntryScreen(),
+                    ),
+                  );
+                } else {
+                  // Add wealth asset
+                  Navigator.of(context).push(
+                    MaterialPageRoute(
+                      builder: (context) => const AddEditWealthScreen(),
+                    ),
+                  );
+                }
+              },
+              icon: const Icon(Icons.add),
+              label: Text(_selectedIndex == 0 ? 'Add Income' : 'Add Asset'),
+            ),
     );
   }
 }
