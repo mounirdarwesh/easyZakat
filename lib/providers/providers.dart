@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:intl/intl.dart';
 import '../data/database/database_helper.dart';
 import '../data/repositories/entries_repository.dart';
 import '../data/repositories/settings_repository.dart';
@@ -112,6 +113,42 @@ class EntriesNotifier extends StateNotifier<AsyncValue<List<IncomeEntry>>> {
     await _repository.markAsPaid(id);
     await _loadEntries();
     _ref.invalidate(summaryProvider);
+  }
+
+  Future<void> markAsPaidWithTransfer({
+    required String entryId,
+    required String bankAccountId,
+  }) async {
+    // Get the income entry to transfer
+    final entries = state.value;
+    if (entries == null) return;
+
+    final entry = entries.firstWhere((e) => e.id == entryId);
+
+    // Generate descriptive note for history
+    final dateFormat = DateFormat('MMM yyyy');
+    final note = 'Income from ${entry.type.label} (${dateFormat.format(entry.dateReceived)}) - Zakat paid';
+
+    // Update bank balance with income amount
+    await _ref.read(wealthNotifierProvider.notifier).updateBalance(
+      id: bankAccountId,
+      newBalance: await _getBankNewBalance(bankAccountId, entry.amount),
+      notes: note,
+    );
+
+    // Mark income as paid
+    await markAsPaid(entryId);
+
+    // Invalidate combined summary to update statistics
+    _ref.invalidate(combinedSummaryProvider);
+  }
+
+  Future<double> _getBankNewBalance(String bankId, double amountToAdd) async {
+    final wealthEntries = _ref.read(wealthNotifierProvider).value;
+    if (wealthEntries == null) return amountToAdd;
+
+    final bank = wealthEntries.firstWhere((e) => e.id == bankId);
+    return bank.currentBalance + amountToAdd;
   }
 }
 
