@@ -7,6 +7,7 @@ import 'wealth_screen.dart';
 import 'statistics_screen.dart';
 import 'add_edit_entry_screen.dart';
 import 'add_edit_wealth_screen.dart';
+import 'settings_screen.dart';
 
 class HomeScreen extends ConsumerStatefulWidget {
   const HomeScreen({super.key});
@@ -15,10 +16,9 @@ class HomeScreen extends ConsumerStatefulWidget {
   ConsumerState<HomeScreen> createState() => _HomeScreenState();
 }
 
-class _HomeScreenState extends ConsumerState<HomeScreen> with SingleTickerProviderStateMixin {
+class _HomeScreenState extends ConsumerState<HomeScreen> {
   int _selectedIndex = 0;
-  late AnimationController _animationController;
-  late Animation<double> _fadeAnimation;
+  late PageController _pageController;
 
   final List<String> _titles = const [
     'Income Entries',
@@ -35,45 +35,27 @@ class _HomeScreenState extends ConsumerState<HomeScreen> with SingleTickerProvid
   @override
   void initState() {
     super.initState();
-    _animationController = AnimationController(
-      duration: const Duration(milliseconds: 300),
-      vsync: this,
-    );
-    _fadeAnimation = CurvedAnimation(
-      parent: _animationController,
-      curve: Curves.easeInOut,
-    );
-    _animationController.forward();
+    _pageController = PageController(initialPage: _selectedIndex);
   }
 
   @override
   void dispose() {
-    _animationController.dispose();
+    _pageController.dispose();
     super.dispose();
   }
 
   void _onNavigationChanged(int index) {
-    if (_selectedIndex != index) {
-      _animationController.reverse().then((_) {
-        setState(() {
-          _selectedIndex = index;
-        });
-        _animationController.forward();
-      });
-    }
+    _pageController.animateToPage(
+      index,
+      duration: const Duration(milliseconds: 300),
+      curve: Curves.easeInOut,
+    );
   }
 
-  Widget _buildCurrentScreen() {
-    switch (_selectedIndex) {
-      case 0:
-        return const IncomeScreen();
-      case 1:
-        return const WealthScreen();
-      case 2:
-        return const StatisticsScreen();
-      default:
-        return const IncomeScreen();
-    }
+  void _onPageChanged(int index) {
+    setState(() {
+      _selectedIndex = index;
+    });
   }
 
   @override
@@ -132,11 +114,28 @@ class _HomeScreenState extends ConsumerState<HomeScreen> with SingleTickerProvid
                 }
               },
             ),
+          // Settings button
+          IconButton(
+            icon: const Icon(Icons.settings_outlined),
+            tooltip: 'Settings',
+            onPressed: () {
+              Navigator.of(context).push(
+                MaterialPageRoute(
+                  builder: (context) => const SettingsScreen(),
+                ),
+              );
+            },
+          ),
         ],
       ),
-      body: FadeTransition(
-        opacity: _fadeAnimation,
-        child: _buildCurrentScreen(),
+      body: PageView(
+        controller: _pageController,
+        onPageChanged: _onPageChanged,
+        children: const [
+          IncomeScreen(),
+          WealthScreen(),
+          StatisticsScreen(),
+        ],
       ),
       bottomNavigationBar: NavigationBar(
         selectedIndex: _selectedIndex,
