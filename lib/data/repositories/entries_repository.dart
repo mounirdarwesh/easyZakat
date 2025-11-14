@@ -83,6 +83,7 @@ class EntriesRepository {
 
     int dueCount = 0;
     int soonCount = 0;
+    int notDueCount = 0;
     double paidTotal = 0;
     double pendingTotal = 0;
 
@@ -101,7 +102,7 @@ class EntriesRepository {
           paidTotal += entry.zakatAmount;
           break;
         case EntryStatus.notDue:
-          // Not counted in summary
+          notDueCount++;
           break;
       }
     }
@@ -109,6 +110,7 @@ class EntriesRepository {
     return {
       'dueCount': dueCount,
       'soonCount': soonCount,
+      'notDueCount': notDueCount,
       'paidTotal': paidTotal,
       'pendingTotal': pendingTotal,
       'totalEntries': entries.length,

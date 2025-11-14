@@ -127,6 +127,7 @@ class WealthRepository {
 
     int dueCount = 0;
     int soonCount = 0;
+    int notDueCount = 0;
     double paidTotal = 0;
     double pendingTotal = 0;
     double totalBalance = 0;
@@ -148,7 +149,7 @@ class WealthRepository {
           paidTotal += entry.zakatAmount;
           break;
         case EntryStatus.notDue:
-          // Not counted in summary
+          notDueCount++;
           break;
       }
     }
@@ -156,6 +157,7 @@ class WealthRepository {
     return {
       'dueCount': dueCount,
       'soonCount': soonCount,
+      'notDueCount': notDueCount,
       'paidTotal': paidTotal,
       'pendingTotal': pendingTotal,
       'totalBalance': totalBalance,

@@ -65,6 +65,7 @@ class _WealthScreenState extends ConsumerState<WealthScreen> {
     required Map<String, dynamic> summary,
   }) {
     final isActive = _selectedFilter == filterStatus;
+    final isMonetary = label.contains('Total') || label.contains('Balance');
 
     return GestureDetector(
       onTap: filterStatus != null ? () {
@@ -75,42 +76,55 @@ class _WealthScreenState extends ConsumerState<WealthScreen> {
       } : null,
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 200),
+        margin: const EdgeInsets.only(right: 10),
         decoration: BoxDecoration(
-          color: Theme.of(context).colorScheme.surfaceContainerHighest,
-          borderRadius: BorderRadius.circular(12),
+          color: isActive
+              ? color.withValues(alpha: 0.15)
+              : Theme.of(context).colorScheme.surfaceContainerHighest,
+          borderRadius: BorderRadius.circular(24),
           border: Border.all(
-            color: isActive ? color : Colors.transparent,
-            width: isActive ? 2 : 0,
+            color: isActive ? color : color.withValues(alpha: 0.2),
+            width: isActive ? 1.5 : 1,
           ),
         ),
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
           children: [
-            Row(
-              mainAxisAlignment: MainAxisAlignment.center,
+            Container(
+              padding: const EdgeInsets.all(6),
+              decoration: BoxDecoration(
+                color: color.withValues(alpha: 0.1),
+                shape: BoxShape.circle,
+              ),
+              child: Icon(
+                icon,
+                color: color,
+                size: 14,
+              ),
+            ),
+            const SizedBox(width: 8),
+            Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Icon(
-                  icon,
-                  color: color,
-                  size: 20,
+                Text(
+                  isMonetary ? value : value,
+                  style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                    fontWeight: FontWeight.w600,
+                    color: isActive ? color : Theme.of(context).colorScheme.onSurface,
+                    fontSize: isMonetary && value.length > 5 ? 12 : 13,
+                  ),
                 ),
-                const SizedBox(width: 8),
                 Text(
                   label,
-                  style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                    color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.6),
+                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                    color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.7),
+                    fontSize: 10,
+                    height: 1.1,
                   ),
                 ),
               ],
-            ),
-            const SizedBox(height: 8),
-            Text(
-              value,
-              style: Theme.of(context).textTheme.headlineMedium?.copyWith(
-                fontWeight: FontWeight.bold,
-                color: color,
-              ),
             ),
           ],
         ),
@@ -133,51 +147,52 @@ class _WealthScreenState extends ConsumerState<WealthScreen> {
               // Summary Cards - Scrollable and Clickable
               SliverToBoxAdapter(
                 child: summaryAsync.when(
-                  data: (summary) => Padding(
-                    padding: const EdgeInsets.all(16),
-                    child: Column(
+                  data: (summary) => Container(
+                    height: 50,
+                    margin: const EdgeInsets.symmetric(vertical: 8),
+                    child: ListView(
+                      scrollDirection: Axis.horizontal,
+                      padding: const EdgeInsets.symmetric(horizontal: 16),
                       children: [
-                        GridView.count(
-                          crossAxisCount: 2,
-                          shrinkWrap: true,
-                          physics: const NeverScrollableScrollPhysics(),
-                          childAspectRatio: 1.5,
-                          crossAxisSpacing: 12,
-                          mainAxisSpacing: 12,
-                          children: [
-                            _buildInteractiveSummaryCard(
-                              label: 'Due Now',
-                              value: summary['dueCount'].toString(),
-                              color: const Color(0xFFEF4444),
-                              icon: Icons.warning_rounded,
-                              filterStatus: EntryStatus.due,
-                              summary: summary,
-                            ),
-                            _buildInteractiveSummaryCard(
-                              label: 'Due in 30 Days',
-                              value: summary['soonCount'].toString(),
-                              color: const Color(0xFFF59E0B),
-                              icon: Icons.schedule_rounded,
-                              filterStatus: EntryStatus.soon,
-                              summary: summary,
-                            ),
-                            _buildInteractiveSummaryCard(
-                              label: 'Total Paid',
-                              value: '€${summary['paidTotal'].toStringAsFixed(0)}',
-                              color: const Color(0xFF22C55E),
-                              icon: Icons.check_circle_rounded,
-                              filterStatus: EntryStatus.paid,
-                              summary: summary,
-                            ),
-                            _buildInteractiveSummaryCard(
-                              label: 'Total Balance',
-                              value: '€${summary['totalBalance'].toStringAsFixed(0)}',
-                              color: theme.colorScheme.primary,
-                              icon: Icons.account_balance_rounded,
-                              filterStatus: null, // This shows total balance, not a filter
-                              summary: summary,
-                            ),
-                          ],
+                        _buildInteractiveSummaryCard(
+                          label: 'All',
+                          value: summary['totalEntries'].toString(),
+                          color: theme.colorScheme.primary,
+                          icon: Icons.list_rounded,
+                          filterStatus: null,
+                          summary: summary,
+                        ),
+                        _buildInteractiveSummaryCard(
+                          label: 'Due Now',
+                          value: summary['dueCount'].toString(),
+                          color: const Color(0xFFEF4444),
+                          icon: Icons.warning_rounded,
+                          filterStatus: EntryStatus.due,
+                          summary: summary,
+                        ),
+                        _buildInteractiveSummaryCard(
+                          label: 'Due Soon',
+                          value: summary['soonCount'].toString(),
+                          color: const Color(0xFFF59E0B),
+                          icon: Icons.schedule_rounded,
+                          filterStatus: EntryStatus.soon,
+                          summary: summary,
+                        ),
+                        _buildInteractiveSummaryCard(
+                          label: 'Not Due',
+                          value: summary['notDueCount'].toString(),
+                          color: const Color(0xFF6B7280),
+                          icon: Icons.access_time_rounded,
+                          filterStatus: EntryStatus.notDue,
+                          summary: summary,
+                        ),
+                        _buildInteractiveSummaryCard(
+                          label: 'Paid',
+                          value: summary['paidTotal'].toStringAsFixed(0),
+                          color: const Color(0xFF22C55E),
+                          icon: Icons.check_circle_rounded,
+                          filterStatus: EntryStatus.paid,
+                          summary: summary,
                         ),
                       ],
                     ),
@@ -190,20 +205,6 @@ class _WealthScreenState extends ConsumerState<WealthScreen> {
                     padding: const EdgeInsets.all(16),
                     child: Center(child: Text('Error: $err')),
                   ),
-                ),
-              ),
-
-              // Filter Chips - Sticky
-              SliverPersistentHeader(
-                pinned: true,
-                delegate: _FilterChipsDelegate(
-                  selectedFilter: _selectedFilter,
-                  onFilterChanged: (filter) {
-                    setState(() {
-                      _selectedFilter = filter;
-                    });
-                  },
-                  entriesAsync: entriesAsync,
                 ),
               ),
 
@@ -631,111 +632,5 @@ class _WealthScreenState extends ConsumerState<WealthScreen> {
         },
       ),
     );
-  }
-}
-
-class _FilterChipsDelegate extends SliverPersistentHeaderDelegate {
-  final EntryStatus? selectedFilter;
-  final ValueChanged<EntryStatus?> onFilterChanged;
-  final AsyncValue<List<WealthEntry>> entriesAsync;
-
-  _FilterChipsDelegate({
-    required this.selectedFilter,
-    required this.onFilterChanged,
-    required this.entriesAsync,
-  });
-
-  @override
-  double get minExtent => 56.0;
-
-  @override
-  double get maxExtent => 56.0;
-
-  @override
-  Widget build(BuildContext context, double shrinkOffset, bool overlapsContent) {
-    final theme = Theme.of(context);
-    final now = DateTime.now();
-
-    // Calculate counts for each status
-    final counts = <EntryStatus?, int>{};
-    if (entriesAsync.hasValue) {
-      final entries = entriesAsync.value!;
-      counts[null] = entries.length; // All
-      counts[EntryStatus.due] = entries.where((e) => e.getStatus(now) == EntryStatus.due).length;
-      counts[EntryStatus.soon] = entries.where((e) => e.getStatus(now) == EntryStatus.soon).length;
-      counts[EntryStatus.notDue] = entries.where((e) => e.getStatus(now) == EntryStatus.notDue).length;
-      counts[EntryStatus.paid] = entries.where((e) => e.getStatus(now) == EntryStatus.paid).length;
-    }
-
-    return Container(
-      color: theme.colorScheme.surface,
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-      child: SingleChildScrollView(
-        scrollDirection: Axis.horizontal,
-        child: Row(
-          children: [
-            // All filter chip
-            Padding(
-              padding: const EdgeInsets.only(right: 8),
-              child: FilterChip(
-                label: Text('All${counts[null] != null ? ' (${counts[null]})' : ''}'),
-                selected: selectedFilter == null,
-                onSelected: (_) => onFilterChanged(null),
-                backgroundColor: theme.colorScheme.surfaceContainerHighest,
-                selectedColor: theme.colorScheme.primaryContainer,
-                checkmarkColor: theme.colorScheme.primary,
-                labelStyle: TextStyle(
-                  color: selectedFilter == null
-                      ? theme.colorScheme.primary
-                      : theme.colorScheme.onSurface,
-                ),
-              ),
-            ),
-            // Status filter chips
-            ...EntryStatus.values.map((status) {
-              final count = counts[status] ?? 0;
-              final label = status == EntryStatus.soon ? 'Due Soon' :
-                           status == EntryStatus.notDue ? 'Not Due' :
-                           status.name.substring(0, 1).toUpperCase() + status.name.substring(1);
-
-              return Padding(
-                padding: const EdgeInsets.only(right: 8),
-                child: FilterChip(
-                  label: Text('$label${count > 0 ? ' ($count)' : ''}'),
-                  selected: selectedFilter == status,
-                  onSelected: (_) => onFilterChanged(status),
-                  backgroundColor: theme.colorScheme.surfaceContainerHighest,
-                  selectedColor: _getStatusColor(status).withValues(alpha: 0.2),
-                  checkmarkColor: _getStatusColor(status),
-                  labelStyle: TextStyle(
-                    color: selectedFilter == status
-                        ? _getStatusColor(status)
-                        : theme.colorScheme.onSurface,
-                  ),
-                ),
-              );
-            }),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Color _getStatusColor(EntryStatus status) {
-    switch (status) {
-      case EntryStatus.due:
-        return const Color(0xFFEF4444);
-      case EntryStatus.soon:
-        return const Color(0xFFF59E0B);
-      case EntryStatus.notDue:
-        return const Color(0xFF6B7280);
-      case EntryStatus.paid:
-        return const Color(0xFF22C55E);
-    }
-  }
-
-  @override
-  bool shouldRebuild(_FilterChipsDelegate oldDelegate) {
-    return oldDelegate.selectedFilter != selectedFilter;
   }
 }
