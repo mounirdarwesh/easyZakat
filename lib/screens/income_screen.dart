@@ -126,6 +126,7 @@ class _IncomeScreenState extends ConsumerState<IncomeScreen> {
       children: [
         Expanded(
           child: CustomScrollView(
+            physics: const AlwaysScrollableScrollPhysics(),
             slivers: [
               // Summary Cards - Scrollable and Clickable
               SliverToBoxAdapter(
@@ -219,6 +220,7 @@ class _IncomeScreenState extends ConsumerState<IncomeScreen> {
 
                   if (entries.isEmpty) {
                     return SliverFillRemaining(
+                      hasScrollBody: false,
                       child: Center(
                         child: Column(
                           mainAxisAlignment: MainAxisAlignment.center,
@@ -272,9 +274,11 @@ class _IncomeScreenState extends ConsumerState<IncomeScreen> {
                   );
                 },
                 loading: () => const SliverFillRemaining(
+                  hasScrollBody: false,
                   child: Center(child: CircularProgressIndicator()),
                 ),
                 error: (err, stack) => SliverFillRemaining(
+                  hasScrollBody: false,
                   child: Center(child: Text('Error: $err')),
                 ),
               ),

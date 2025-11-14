@@ -128,6 +128,7 @@ class _WealthScreenState extends ConsumerState<WealthScreen> {
       children: [
         Expanded(
           child: CustomScrollView(
+            physics: const AlwaysScrollableScrollPhysics(),
             slivers: [
               // Summary Cards - Scrollable and Clickable
               SliverToBoxAdapter(
@@ -221,6 +222,7 @@ class _WealthScreenState extends ConsumerState<WealthScreen> {
 
                   if (entries.isEmpty) {
                     return SliverFillRemaining(
+                      hasScrollBody: false,
                       child: Center(
                         child: Column(
                           mainAxisAlignment: MainAxisAlignment.center,
@@ -277,9 +279,11 @@ class _WealthScreenState extends ConsumerState<WealthScreen> {
                   );
                 },
                 loading: () => const SliverFillRemaining(
+                  hasScrollBody: false,
                   child: Center(child: CircularProgressIndicator()),
                 ),
                 error: (err, stack) => SliverFillRemaining(
+                  hasScrollBody: false,
                   child: Center(child: Text('Error: $err')),
                 ),
               ),
