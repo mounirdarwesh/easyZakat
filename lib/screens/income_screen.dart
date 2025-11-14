@@ -4,6 +4,7 @@ import '../providers/providers.dart';
 import '../data/models/enums.dart';
 import '../data/models/income_entry.dart';
 import '../widgets/entry_card.dart';
+import '../widgets/transfer_income_dialog.dart';
 
 class IncomeScreen extends ConsumerStatefulWidget {
   const IncomeScreen({super.key});
@@ -215,9 +216,7 @@ class _IncomeScreenState extends ConsumerState<IncomeScreen> {
                             onTap: () {
                               _showEntryDetails(entry);
                             },
-                            onMarkPaid: () async {
-                              await ref.read(entriesNotifierProvider.notifier).markAsPaid(entry.id);
-                            },
+                            onMarkPaid: () => _handleMarkAsPaid(entry),
                           );
                         },
                         childCount: entries.length,
@@ -239,6 +238,68 @@ class _IncomeScreenState extends ConsumerState<IncomeScreen> {
         ),
       ],
     );
+  }
+
+  Future<void> _handleMarkAsPaid(IncomeEntry entry) async {
+    // Check if auto-transfer setting is enabled
+    final settings = await ref.read(settingsProvider.future);
+
+    if (settings.autoTransferIncomeToBank) {
+      // Get bank accounts
+      final wealthEntries = ref.read(wealthNotifierProvider).value ?? [];
+      final bankAccounts = wealthEntries.where((e) => e.type == WealthType.bankAccount).toList();
+
+      if (!mounted) return;
+
+      // Show transfer dialog
+      showModalBottomSheet(
+        context: context,
+        isScrollControlled: true,
+        builder: (context) => TransferIncomeDialog(
+          incomeEntry: entry,
+          bankAccounts: bankAccounts,
+          onTransfer: (bankAccountId) async {
+            final navigator = Navigator.of(context);
+            final scaffoldMessenger = ScaffoldMessenger.of(context);
+
+            // Transfer and mark as paid
+            await ref.read(entriesNotifierProvider.notifier).markAsPaidWithTransfer(
+              entryId: entry.id,
+              bankAccountId: bankAccountId,
+            );
+
+            if (mounted) {
+              navigator.pop();
+              scaffoldMessenger.showSnackBar(
+                const SnackBar(content: Text('Income transferred to bank and marked as paid')),
+              );
+            }
+          },
+          onSkip: () async {
+            final navigator = Navigator.of(context);
+            final scaffoldMessenger = ScaffoldMessenger.of(context);
+
+            // Just mark as paid without transfer
+            await ref.read(entriesNotifierProvider.notifier).markAsPaid(entry.id);
+
+            if (mounted) {
+              navigator.pop();
+              scaffoldMessenger.showSnackBar(
+                const SnackBar(content: Text('Zakat marked as paid')),
+              );
+            }
+          },
+        ),
+      );
+    } else {
+      // Setting disabled, just mark as paid
+      await ref.read(entriesNotifierProvider.notifier).markAsPaid(entry.id);
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Zakat marked as paid')),
+        );
+      }
+    }
   }
 
   void _showEntryDetails(IncomeEntry entry) {
