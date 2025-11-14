@@ -35,4 +35,10 @@ class SettingsRepository {
     final settings = await getSettings();
     await updateSettings(settings.copyWith(reminderDaysBefore: days));
   }
+
+  /// Update auto transfer income to bank setting
+  Future<void> updateAutoTransferIncomeToBank(bool enabled) async {
+    final settings = await getSettings();
+    await updateSettings(settings.copyWith(autoTransferIncomeToBank: enabled));
+  }
 }

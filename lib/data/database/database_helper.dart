@@ -38,7 +38,7 @@ class DatabaseHelper {
 
     return await openDatabase(
       path,
-      version: 2,
+      version: 3,
       onCreate: _createTables,
       onUpgrade: _upgradeTables,
       onOpen: (db) async {
@@ -70,7 +70,8 @@ class DatabaseHelper {
         hawl_days INTEGER NOT NULL DEFAULT 354,
         default_currency TEXT NOT NULL DEFAULT 'EUR',
         reminder_days_before INTEGER NOT NULL DEFAULT 30,
-        use_hijri_calendar INTEGER NOT NULL DEFAULT 0
+        use_hijri_calendar INTEGER NOT NULL DEFAULT 0,
+        auto_transfer_income_to_bank INTEGER NOT NULL DEFAULT 0
       )
     ''');
 
@@ -111,6 +112,7 @@ class DatabaseHelper {
       'default_currency': 'EUR',
       'reminder_days_before': 30,
       'use_hijri_calendar': 0,
+      'auto_transfer_income_to_bank': 0,
     });
   }
 
@@ -143,6 +145,13 @@ class DatabaseHelper {
           notes TEXT,
           FOREIGN KEY (wealth_entry_id) REFERENCES wealth_entries (id) ON DELETE CASCADE
         )
+      ''');
+    }
+
+    if (oldVersion < 3) {
+      // Add auto_transfer_income_to_bank setting
+      await db.execute('''
+        ALTER TABLE settings ADD COLUMN auto_transfer_income_to_bank INTEGER NOT NULL DEFAULT 0
       ''');
     }
   }

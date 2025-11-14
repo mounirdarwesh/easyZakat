@@ -6,12 +6,14 @@ class AppSettings {
   final Currency defaultCurrency;
   final int reminderDaysBefore;
   final bool useHijriCalendar;
+  final bool autoTransferIncomeToBank;
 
   const AppSettings({
     this.hawlDays = 354,
     this.defaultCurrency = Currency.eur,
     this.reminderDaysBefore = 30,
     this.useHijriCalendar = false,
+    this.autoTransferIncomeToBank = false,
   });
 
   AppSettings copyWith({
@@ -19,12 +21,14 @@ class AppSettings {
     Currency? defaultCurrency,
     int? reminderDaysBefore,
     bool? useHijriCalendar,
+    bool? autoTransferIncomeToBank,
   }) {
     return AppSettings(
       hawlDays: hawlDays ?? this.hawlDays,
       defaultCurrency: defaultCurrency ?? this.defaultCurrency,
       reminderDaysBefore: reminderDaysBefore ?? this.reminderDaysBefore,
       useHijriCalendar: useHijriCalendar ?? this.useHijriCalendar,
+      autoTransferIncomeToBank: autoTransferIncomeToBank ?? this.autoTransferIncomeToBank,
     );
   }
 
@@ -34,6 +38,7 @@ class AppSettings {
       'default_currency': defaultCurrency.code,
       'reminder_days_before': reminderDaysBefore,
       'use_hijri_calendar': useHijriCalendar ? 1 : 0,
+      'auto_transfer_income_to_bank': autoTransferIncomeToBank ? 1 : 0,
     };
   }
 
@@ -46,6 +51,7 @@ class AppSettings {
       ),
       reminderDaysBefore: map['reminder_days_before'] as int,
       useHijriCalendar: (map['use_hijri_calendar'] as int) == 1,
+      autoTransferIncomeToBank: ((map['auto_transfer_income_to_bank'] as int?) ?? 0) == 1,
     );
   }
 }
