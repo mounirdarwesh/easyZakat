@@ -485,45 +485,56 @@ class _WealthScreenState extends ConsumerState<WealthScreen> {
                                 const SizedBox(height: 8),
                                 Row(
                                   children: [
-                                    Column(
-                                      crossAxisAlignment: CrossAxisAlignment.start,
-                                      children: [
-                                        Text(
-                                          'Previous',
-                                          style: Theme.of(context).textTheme.labelSmall,
-                                        ),
-                                        Text(
-                                          '€${item.previousBalance.toStringAsFixed(2)}',
-                                          style: Theme.of(context).textTheme.bodyLarge,
-                                        ),
-                                      ],
+                                    Flexible(
+                                      child: Column(
+                                        crossAxisAlignment: CrossAxisAlignment.start,
+                                        children: [
+                                          Text(
+                                            'Previous',
+                                            style: Theme.of(context).textTheme.labelSmall,
+                                          ),
+                                          Text(
+                                            '€${item.previousBalance.toStringAsFixed(2)}',
+                                            style: Theme.of(context).textTheme.bodyMedium,
+                                            overflow: TextOverflow.ellipsis,
+                                          ),
+                                        ],
+                                      ),
                                     ),
-                                    const SizedBox(width: 24),
+                                    const SizedBox(width: 12),
                                     Icon(
                                       Icons.arrow_forward,
-                                      size: 20,
+                                      size: 18,
                                       color: Theme.of(context)
                                           .colorScheme
                                           .onSurface
                                           .withValues(alpha: 0.5),
                                     ),
-                                    const SizedBox(width: 24),
-                                    Column(
-                                      crossAxisAlignment: CrossAxisAlignment.start,
-                                      children: [
-                                        Text(
-                                          'New',
-                                          style: Theme.of(context).textTheme.labelSmall,
-                                        ),
-                                        Text(
-                                          '€${item.newBalance.toStringAsFixed(2)}',
-                                          style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                                                fontWeight: FontWeight.bold,
-                                              ),
-                                        ),
-                                      ],
+                                    const SizedBox(width: 12),
+                                    Flexible(
+                                      child: Column(
+                                        crossAxisAlignment: CrossAxisAlignment.start,
+                                        children: [
+                                          Text(
+                                            'New',
+                                            style: Theme.of(context).textTheme.labelSmall,
+                                          ),
+                                          Text(
+                                            '€${item.newBalance.toStringAsFixed(2)}',
+                                            style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                                                  fontWeight: FontWeight.bold,
+                                                ),
+                                            overflow: TextOverflow.ellipsis,
+                                          ),
+                                        ],
+                                      ),
                                     ),
-                                    const Spacer(),
+                                  ],
+                                ),
+                                const SizedBox(height: 8),
+                                Row(
+                                  mainAxisAlignment: MainAxisAlignment.end,
+                                  children: [
                                     Chip(
                                       label: Row(
                                         mainAxisSize: MainAxisSize.min,
