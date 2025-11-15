@@ -1,0 +1,364 @@
+// ignore: unused_import
+import 'package:intl/intl.dart' as intl;
+import 'app_localizations.dart';
+
+// ignore_for_file: type=lint
+
+/// The translations for Arabic (`ar`).
+class AppLocalizationsAr extends AppLocalizations {
+  AppLocalizationsAr([String locale = 'ar']) : super(locale);
+
+  @override
+  String get appName => 'زكاتي السهلة';
+
+  @override
+  String get incomeEntries => 'إدخالات الدخل';
+
+  @override
+  String get wealthAssets => 'أصول الثروة';
+
+  @override
+  String get statistics => 'الإحصائيات';
+
+  @override
+  String get settings => 'الإعدادات';
+
+  @override
+  String get trackIncomeHawl => 'تتبع دورة الحول لكل دخل';
+
+  @override
+  String get trackWealthAssets => 'تتبع ثروتك وأصولك';
+
+  @override
+  String get combinedOverview => 'نظرة شاملة على جميع الزكاة';
+
+  @override
+  String get all => 'الكل';
+
+  @override
+  String get dueNow => 'مستحقة الآن';
+
+  @override
+  String get dueSoon => 'مستحقة قريباً';
+
+  @override
+  String get notDue => 'غير مستحقة';
+
+  @override
+  String get paid => 'مدفوعة';
+
+  @override
+  String get addIncome => 'إضافة دخل';
+
+  @override
+  String get addAsset => 'إضافة أصل';
+
+  @override
+  String get exportCSV => 'تصدير CSV';
+
+  @override
+  String get incomeEntriesExported => 'تم تصدير إدخالات الدخل بنجاح!';
+
+  @override
+  String get wealthAssetsExported => 'تم تصدير أصول الثروة بنجاح!';
+
+  @override
+  String get noIncomeFound => 'لم يتم العثور على إدخالات دخل';
+
+  @override
+  String get noWealthFound => 'لم يتم العثور على أصول ثروة';
+
+  @override
+  String noEntriesFilter(String status) {
+    return 'لا توجد إدخالات $status';
+  }
+
+  @override
+  String noAssetsFilter(String status) {
+    return 'لا توجد أصول $status';
+  }
+
+  @override
+  String get addFirstIncome => 'أضف أول دخل لك لبدء التتبع';
+
+  @override
+  String get addFirstAsset => 'أضف أول أصل ثروة لك لبدء التتبع';
+
+  @override
+  String get entryDetails => 'تفاصيل الإدخال';
+
+  @override
+  String get deleteEntry => 'حذف الإدخال';
+
+  @override
+  String get deleteEntryConfirm => 'هل أنت متأكد من رغبتك في حذف هذا الإدخال؟';
+
+  @override
+  String get cancel => 'إلغاء';
+
+  @override
+  String get delete => 'حذف';
+
+  @override
+  String get entryDeleted => 'تم حذف الإدخال';
+
+  @override
+  String get updateBalance => 'تحديث الرصيد';
+
+  @override
+  String get newBalance => 'الرصيد الجديد';
+
+  @override
+  String get notesOptional => 'ملاحظات (اختياري)';
+
+  @override
+  String get update => 'تحديث';
+
+  @override
+  String get balanceUpdated => 'تم تحديث الرصيد';
+
+  @override
+  String get balanceHistory => 'سجل الرصيد';
+
+  @override
+  String get noBalanceChanges => 'لم يتم تسجيل أي تغييرات في الرصيد';
+
+  @override
+  String get previous => 'السابق';
+
+  @override
+  String get newLabel => 'الجديد';
+
+  @override
+  String get deleteAsset => 'حذف الأصل';
+
+  @override
+  String get deleteAssetConfirm =>
+      'هل أنت متأكد من رغبتك في حذف هذا الأصل؟ سيؤدي هذا أيضاً إلى حذف جميع سجلات الرصيد.';
+
+  @override
+  String get assetDeleted => 'تم حذف الأصل';
+
+  @override
+  String get transferIncomeToBank => 'تحويل الدخل إلى البنك؟';
+
+  @override
+  String get addIncomeToBank => 'إضافة الدخل إلى حسابك البنكي';
+
+  @override
+  String get incomeAmount => 'مبلغ الدخل';
+
+  @override
+  String get selectBankAccount => 'اختر الحساب البنكي';
+
+  @override
+  String get noBankAccounts =>
+      'لم يتم العثور على حسابات بنكية. قم بإنشاء حساب بنكي في تبويب الثروة أولاً.';
+
+  @override
+  String get differentCurrency => 'عملة مختلفة';
+
+  @override
+  String get balance => 'الرصيد';
+
+  @override
+  String get skipTransfer => 'تخطي التحويل';
+
+  @override
+  String get transferAndMarkPaid => 'تحويل وتعليم كمدفوعة';
+
+  @override
+  String get incomeTransferred => 'تم تحويل الدخل إلى البنك وتعليمه كمدفوع';
+
+  @override
+  String get zakatMarkedPaid => 'تم تعليم الزكاة كمدفوعة';
+
+  @override
+  String get zakatCalculation => 'حساب الزكاة';
+
+  @override
+  String get hawlPeriodDays => 'فترة الحول (أيام)';
+
+  @override
+  String get defaultCurrency => 'العملة الافتراضية';
+
+  @override
+  String get reminders => 'التذكيرات';
+
+  @override
+  String get reminderDaysBefore => 'أيام التذكير قبل';
+
+  @override
+  String get calendar => 'التقويم';
+
+  @override
+  String get useHijriCalendar => 'استخدام التقويم الهجري';
+
+  @override
+  String get displayDatesIslamic => 'عرض التواريخ بالتقويم الإسلامي';
+
+  @override
+  String get incomeManagement => 'إدارة الدخل';
+
+  @override
+  String get autoTransferToBank => 'التحويل التلقائي إلى البنك';
+
+  @override
+  String get promptTransferIncome =>
+      'المطالبة بإضافة الدخل إلى الحساب البنكي عند تعليم الزكاة كمدفوعة';
+
+  @override
+  String get about => 'حول';
+
+  @override
+  String get appVersion => 'إصدار التطبيق';
+
+  @override
+  String get aboutZakat => 'حول الزكاة';
+
+  @override
+  String get learnAboutZakat => 'تعلم عن حساب الزكاة';
+
+  @override
+  String get hawlPeriod => 'فترة الحول';
+
+  @override
+  String get enterHawlDays =>
+      'أدخل عدد الأيام في فترة الحول (السنة القمرية 354 يوماً):';
+
+  @override
+  String get days => 'أيام';
+
+  @override
+  String get save => 'حفظ';
+
+  @override
+  String get enterReminderDays =>
+      'إظهار حالة \"مستحقة قريباً\" قبل هذا العدد من الأيام من تاريخ الحول:';
+
+  @override
+  String get close => 'إغلاق';
+
+  @override
+  String get whatIsZakat => 'ما هي الزكاة؟';
+
+  @override
+  String get zakatDescription =>
+      'الزكاة أحد أركان الإسلام الخمسة. وهي مساهمة خيرية إلزامية، تُحسب بنسبة 2.5٪ من إجمالي مدخرات المسلم وثروته فوق الحد الأدنى المعروف بالنصاب.';
+
+  @override
+  String get hawlPeriodTitle => 'فترة الحول';
+
+  @override
+  String get hawlPeriodDescription =>
+      'تصبح الزكاة واجبة بعد أن تكون الثروة في حوزة الشخص لمدة سنة قمرية (حول)، وهي 354 يوماً.';
+
+  @override
+  String get calculationTitle => 'الحساب';
+
+  @override
+  String get calculationDescription =>
+      'الزكاة = 2.5٪ × (إجمالي الثروة فوق النصاب)\n\nيساعدك هذا التطبيق على تتبع كل من الدخل وأصول الثروة، وحساب الزكاة لكل عنصر بشكل فردي بناءً على دورة الحول الخاصة به.';
+
+  @override
+  String get nisabThreshold => 'نصاب الزكاة';
+
+  @override
+  String get nisabValues => '• الذهب: 85 جراماً\n• الفضة: 595 جراماً';
+
+  @override
+  String get overview => 'نظرة عامة';
+
+  @override
+  String get totalZakatDue => 'إجمالي الزكاة المستحقة';
+
+  @override
+  String get totalZakatPaid => 'إجمالي الزكاة المدفوعة';
+
+  @override
+  String get totalEntries => 'إجمالي الإدخالات';
+
+  @override
+  String get statusBreakdown => 'تفصيل الحالة';
+
+  @override
+  String get incomeVsWealth => 'الدخل مقابل الثروة';
+
+  @override
+  String get income => 'الدخل';
+
+  @override
+  String get wealth => 'الثروة';
+
+  @override
+  String get entries => 'إدخالات';
+
+  @override
+  String get assets => 'أصول';
+
+  @override
+  String get zakatable => 'خاضع للزكاة';
+
+  @override
+  String get salary => 'راتب';
+
+  @override
+  String get gift => 'هدية';
+
+  @override
+  String get profit => 'ربح';
+
+  @override
+  String get rent => 'إيجار';
+
+  @override
+  String get investment => 'استثمار';
+
+  @override
+  String get other => 'أخرى';
+
+  @override
+  String get bankAccount => 'حساب بنكي';
+
+  @override
+  String get cash => 'نقد';
+
+  @override
+  String get gold => 'ذهب';
+
+  @override
+  String get silver => 'فضة';
+
+  @override
+  String get stocks => 'أسهم واستثمارات';
+
+  @override
+  String get realEstate => 'عقارات';
+
+  @override
+  String get crypto => 'عملات رقمية';
+
+  @override
+  String get eur => 'يورو';
+
+  @override
+  String get usd => 'دولار أمريكي';
+
+  @override
+  String get sar => 'ريال سعودي';
+
+  @override
+  String get gbp => 'جنيه إسترليني';
+
+  @override
+  String get language => 'اللغة';
+
+  @override
+  String get selectLanguage => 'اختر اللغة';
+
+  @override
+  String get english => 'English';
+
+  @override
+  String get arabic => 'العربية';
+}

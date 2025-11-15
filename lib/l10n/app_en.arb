@@ -1,0 +1,158 @@
+{
+  "@@locale": "en",
+
+  "appName": "easyZakat",
+  "@appName": {
+    "description": "The name of the application"
+  },
+
+  "incomeEntries": "Income Entries",
+  "wealthAssets": "Wealth Assets",
+  "statistics": "Statistics",
+  "settings": "Settings",
+
+  "trackIncomeHawl": "Track each income's hawl cycle",
+  "trackWealthAssets": "Track your wealth and assets",
+  "combinedOverview": "Combined overview of all zakat",
+
+  "all": "All",
+  "dueNow": "Due Now",
+  "dueSoon": "Due Soon",
+  "notDue": "Not Due",
+  "paid": "Paid",
+
+  "addIncome": "Add Income",
+  "addAsset": "Add Asset",
+  "exportCSV": "Export CSV",
+
+  "incomeEntriesExported": "Income entries exported successfully!",
+  "wealthAssetsExported": "Wealth assets exported successfully!",
+
+  "noIncomeFound": "No income entries found",
+  "noWealthFound": "No wealth assets found",
+  "noEntriesFilter": "No {status} entries",
+  "@noEntriesFilter": {
+    "placeholders": {
+      "status": {
+        "type": "String"
+      }
+    }
+  },
+
+  "noAssetsFilter": "No {status} assets",
+  "@noAssetsFilter": {
+    "placeholders": {
+      "status": {
+        "type": "String"
+      }
+    }
+  },
+
+  "addFirstIncome": "Add your first income to start tracking",
+  "addFirstAsset": "Add your first wealth asset to start tracking",
+
+  "entryDetails": "Entry Details",
+  "deleteEntry": "Delete Entry",
+  "deleteEntryConfirm": "Are you sure you want to delete this entry?",
+  "cancel": "Cancel",
+  "delete": "Delete",
+  "entryDeleted": "Entry deleted",
+
+  "updateBalance": "Update Balance",
+  "newBalance": "New Balance",
+  "notesOptional": "Notes (optional)",
+  "update": "Update",
+  "balanceUpdated": "Balance updated",
+
+  "balanceHistory": "Balance History",
+  "noBalanceChanges": "No balance changes recorded",
+  "previous": "Previous",
+  "newLabel": "New",
+
+  "deleteAsset": "Delete Asset",
+  "deleteAssetConfirm": "Are you sure you want to delete this asset? This will also delete all balance history.",
+  "assetDeleted": "Asset deleted",
+
+  "transferIncomeToBank": "Transfer Income to Bank?",
+  "addIncomeToBank": "Add income to your bank account",
+  "incomeAmount": "Income Amount",
+  "selectBankAccount": "Select Bank Account",
+  "noBankAccounts": "No bank accounts found. Create a bank account in the Wealth tab first.",
+  "differentCurrency": "Different currency",
+  "balance": "Balance",
+  "skipTransfer": "Skip Transfer",
+  "transferAndMarkPaid": "Transfer & Mark Paid",
+  "incomeTransferred": "Income transferred to bank and marked as paid",
+  "zakatMarkedPaid": "Zakat marked as paid",
+
+  "zakatCalculation": "Zakat Calculation",
+  "hawlPeriodDays": "Hawl Period (Days)",
+  "defaultCurrency": "Default Currency",
+  "reminders": "Reminders",
+  "reminderDaysBefore": "Reminder Days Before",
+  "calendar": "Calendar",
+  "useHijriCalendar": "Use Hijri Calendar",
+  "displayDatesIslamic": "Display dates in Islamic calendar",
+  "incomeManagement": "Income Management",
+  "autoTransferToBank": "Auto-transfer to Bank",
+  "promptTransferIncome": "Prompt to add income to bank account when marking zakat as paid",
+  "about": "About",
+  "appVersion": "App Version",
+  "aboutZakat": "About Zakat",
+  "learnAboutZakat": "Learn about zakat calculation",
+
+  "hawlPeriod": "Hawl Period",
+  "enterHawlDays": "Enter the number of days in a hawl period (lunar year is 354 days):",
+  "days": "Days",
+  "save": "Save",
+
+  "enterReminderDays": "Show \"Due Soon\" status this many days before hawl date:",
+
+  "close": "Close",
+
+  "whatIsZakat": "What is Zakat?",
+  "zakatDescription": "Zakat is one of the Five Pillars of Islam. It is a mandatory charitable contribution, calculated as 2.5% of a Muslim's total savings and wealth above a minimum amount known as nisab.",
+  "hawlPeriodTitle": "Hawl Period",
+  "hawlPeriodDescription": "Zakat becomes obligatory after wealth has been in one's possession for a lunar year (hawl), which is 354 days.",
+  "calculationTitle": "Calculation",
+  "calculationDescription": "Zakat = 2.5% × (Total Wealth Above Nisab)\n\nThis app helps you track both income and wealth assets, calculating zakat for each item individually based on its own hawl cycle.",
+  "nisabThreshold": "Nisab Threshold",
+  "nisabValues": "• Gold: 85 grams\n• Silver: 595 grams",
+
+  "overview": "Overview",
+  "totalZakatDue": "Total Zakat Due",
+  "totalZakatPaid": "Total Zakat Paid",
+  "totalEntries": "Total Entries",
+  "statusBreakdown": "Status Breakdown",
+  "incomeVsWealth": "Income vs Wealth",
+  "income": "Income",
+  "wealth": "Wealth",
+  "entries": "entries",
+  "assets": "assets",
+  "zakatable": "Zakatable",
+
+  "salary": "Salary",
+  "gift": "Gift",
+  "profit": "Profit",
+  "rent": "Rent",
+  "investment": "Investment",
+  "other": "Other",
+
+  "bankAccount": "Bank Account",
+  "cash": "Cash",
+  "gold": "Gold",
+  "silver": "Silver",
+  "stocks": "Stocks & Investments",
+  "realEstate": "Real Estate",
+  "crypto": "Cryptocurrency",
+
+  "eur": "EUR",
+  "usd": "USD",
+  "sar": "SAR",
+  "gbp": "GBP",
+
+  "language": "Language",
+  "selectLanguage": "Select Language",
+  "english": "English",
+  "arabic": "Arabic"
+}
