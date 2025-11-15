@@ -7,6 +7,7 @@ class AppSettings {
   final int reminderDaysBefore;
   final bool useHijriCalendar;
   final bool autoTransferIncomeToBank;
+  final String languageCode;
 
   const AppSettings({
     this.hawlDays = 354,
@@ -14,6 +15,7 @@ class AppSettings {
     this.reminderDaysBefore = 30,
     this.useHijriCalendar = false,
     this.autoTransferIncomeToBank = false,
+    this.languageCode = 'en',
   });
 
   AppSettings copyWith({
@@ -22,6 +24,7 @@ class AppSettings {
     int? reminderDaysBefore,
     bool? useHijriCalendar,
     bool? autoTransferIncomeToBank,
+    String? languageCode,
   }) {
     return AppSettings(
       hawlDays: hawlDays ?? this.hawlDays,
@@ -29,6 +32,7 @@ class AppSettings {
       reminderDaysBefore: reminderDaysBefore ?? this.reminderDaysBefore,
       useHijriCalendar: useHijriCalendar ?? this.useHijriCalendar,
       autoTransferIncomeToBank: autoTransferIncomeToBank ?? this.autoTransferIncomeToBank,
+      languageCode: languageCode ?? this.languageCode,
     );
   }
 
@@ -39,6 +43,7 @@ class AppSettings {
       'reminder_days_before': reminderDaysBefore,
       'use_hijri_calendar': useHijriCalendar ? 1 : 0,
       'auto_transfer_income_to_bank': autoTransferIncomeToBank ? 1 : 0,
+      'language_code': languageCode,
     };
   }
 
@@ -52,6 +57,9 @@ class AppSettings {
       reminderDaysBefore: map['reminder_days_before'] as int,
       useHijriCalendar: (map['use_hijri_calendar'] as int) == 1,
       autoTransferIncomeToBank: ((map['auto_transfer_income_to_bank'] as int?) ?? 0) == 1,
+      languageCode: map.containsKey('language_code') && map['language_code'] != null
+          ? map['language_code'] as String
+          : 'en',
     );
   }
 }

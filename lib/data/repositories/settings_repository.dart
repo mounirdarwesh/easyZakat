@@ -41,4 +41,10 @@ class SettingsRepository {
     final settings = await getSettings();
     await updateSettings(settings.copyWith(autoTransferIncomeToBank: enabled));
   }
+
+  /// Update language code
+  Future<void> updateLanguageCode(String languageCode) async {
+    final settings = await getSettings();
+    await updateSettings(settings.copyWith(languageCode: languageCode));
+  }
 }

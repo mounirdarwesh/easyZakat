@@ -38,7 +38,7 @@ class DatabaseHelper {
 
     return await openDatabase(
       path,
-      version: 3,
+      version: 4,
       onCreate: _createTables,
       onUpgrade: _upgradeTables,
       onOpen: (db) async {
@@ -71,7 +71,8 @@ class DatabaseHelper {
         default_currency TEXT NOT NULL DEFAULT 'EUR',
         reminder_days_before INTEGER NOT NULL DEFAULT 30,
         use_hijri_calendar INTEGER NOT NULL DEFAULT 0,
-        auto_transfer_income_to_bank INTEGER NOT NULL DEFAULT 0
+        auto_transfer_income_to_bank INTEGER NOT NULL DEFAULT 0,
+        language_code TEXT NOT NULL DEFAULT 'en'
       )
     ''');
 
@@ -113,6 +114,7 @@ class DatabaseHelper {
       'reminder_days_before': 30,
       'use_hijri_calendar': 0,
       'auto_transfer_income_to_bank': 0,
+      'language_code': 'en',
     });
   }
 
@@ -154,6 +156,13 @@ class DatabaseHelper {
         ALTER TABLE settings ADD COLUMN auto_transfer_income_to_bank INTEGER NOT NULL DEFAULT 0
       ''');
     }
+
+    if (oldVersion < 4) {
+      // Add language_code setting
+      await db.execute('''
+        ALTER TABLE settings ADD COLUMN language_code TEXT NOT NULL DEFAULT 'en'
+      ''');
+    }
   }
 
   Future<void> _insertDefaultSettings(Database db) async {
@@ -165,6 +174,8 @@ class DatabaseHelper {
         'default_currency': 'EUR',
         'reminder_days_before': 30,
         'use_hijri_calendar': 0,
+        'auto_transfer_income_to_bank': 0,
+        'language_code': 'en',
       });
     }
   }
