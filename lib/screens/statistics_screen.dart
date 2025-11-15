@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../providers/providers.dart';
+import '../l10n/app_localizations.dart';
 
 class StatisticsScreen extends ConsumerWidget {
   const StatisticsScreen({super.key});
@@ -8,6 +9,7 @@ class StatisticsScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
+    final l10n = AppLocalizations.of(context)!;
     final combinedSummaryAsync = ref.watch(combinedSummaryProvider);
 
     return combinedSummaryAsync.when(
@@ -27,7 +29,7 @@ class StatisticsScreen extends ConsumerWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'Overview',
+                      l10n.overview,
                       style: theme.textTheme.titleLarge?.copyWith(
                         fontWeight: FontWeight.bold,
                       ),
@@ -35,7 +37,7 @@ class StatisticsScreen extends ConsumerWidget {
                     const SizedBox(height: 16),
                     _buildLargeSummaryCard(
                       context: context,
-                      label: 'Total Zakat Due',
+                      label: l10n.totalZakatDue,
                       value: '€${combined['pendingTotal'].toStringAsFixed(0)}',
                       icon: Icons.account_balance_wallet_rounded,
                       color: const Color(0xFFEF4444),
@@ -43,7 +45,7 @@ class StatisticsScreen extends ConsumerWidget {
                     const SizedBox(height: 12),
                     _buildLargeSummaryCard(
                       context: context,
-                      label: 'Total Zakat Paid',
+                      label: l10n.totalZakatPaid,
                       value: '€${combined['paidTotal'].toStringAsFixed(0)}',
                       icon: Icons.check_circle_rounded,
                       color: const Color(0xFF22C55E),
@@ -51,7 +53,7 @@ class StatisticsScreen extends ConsumerWidget {
                     const SizedBox(height: 12),
                     _buildLargeSummaryCard(
                       context: context,
-                      label: 'Total Entries',
+                      label: l10n.totalEntries,
                       value: combined['totalEntries'].toString(),
                       icon: Icons.list_rounded,
                       color: theme.colorScheme.primary,
@@ -70,7 +72,7 @@ class StatisticsScreen extends ConsumerWidget {
                   children: [
                     const SizedBox(height: 8),
                     Text(
-                      'Status Breakdown',
+                      l10n.statusBreakdown,
                       style: theme.textTheme.titleLarge?.copyWith(
                         fontWeight: FontWeight.bold,
                       ),
@@ -89,21 +91,21 @@ class StatisticsScreen extends ConsumerWidget {
                   children: [
                     _buildCompactPill(
                       context: context,
-                      label: 'Due Now',
+                      label: l10n.dueNow,
                       value: combined['dueCount'].toString(),
                       icon: Icons.warning_rounded,
                       color: const Color(0xFFEF4444),
                     ),
                     _buildCompactPill(
                       context: context,
-                      label: 'Due Soon',
+                      label: l10n.dueSoon,
                       value: combined['soonCount'].toString(),
                       icon: Icons.schedule_rounded,
                       color: const Color(0xFFF59E0B),
                     ),
                     _buildCompactPill(
                       context: context,
-                      label: 'Not Due',
+                      label: l10n.notDue,
                       value: (income['notDueCount'] + wealth['notDueCount']).toString(),
                       icon: Icons.access_time_rounded,
                       color: const Color(0xFF6B7280),
@@ -122,7 +124,7 @@ class StatisticsScreen extends ConsumerWidget {
                   children: [
                     const SizedBox(height: 16),
                     Text(
-                      'Income vs Wealth',
+                      l10n.incomeVsWealth,
                       style: theme.textTheme.titleLarge?.copyWith(
                         fontWeight: FontWeight.bold,
                       ),
@@ -133,16 +135,16 @@ class StatisticsScreen extends ConsumerWidget {
                         Expanded(
                           child: _buildComparisonCard(
                             context: context,
-                            title: 'Income',
+                            title: l10n.income,
                             icon: Icons.attach_money_rounded,
                             color: const Color(0xFF3B82F6),
                             metrics: [
-                              _MetricData('Entries', income['totalEntries'].toString()),
-                              _MetricData('Due', income['dueCount'].toString()),
-                              _MetricData('Soon', income['soonCount'].toString()),
-                              _MetricData('Not Due', income['notDueCount'].toString()),
-                              _MetricData('Paid', '€${income['paidTotal'].toStringAsFixed(0)}'),
-                              _MetricData('Pending', '€${income['pendingTotal'].toStringAsFixed(0)}'),
+                              _MetricData(l10n.entries, income['totalEntries'].toString()),
+                              _MetricData(l10n.dueNow, income['dueCount'].toString()),
+                              _MetricData(l10n.dueSoon, income['soonCount'].toString()),
+                              _MetricData(l10n.notDue, income['notDueCount'].toString()),
+                              _MetricData(l10n.paid, '€${income['paidTotal'].toStringAsFixed(0)}'),
+                              _MetricData(l10n.zakatable, '€${income['pendingTotal'].toStringAsFixed(0)}'),
                             ],
                           ),
                         ),
@@ -150,16 +152,16 @@ class StatisticsScreen extends ConsumerWidget {
                         Expanded(
                           child: _buildComparisonCard(
                             context: context,
-                            title: 'Wealth',
+                            title: l10n.wealth,
                             icon: Icons.savings_rounded,
                             color: const Color(0xFF8B5CF6),
                             metrics: [
-                              _MetricData('Entries', wealth['totalEntries'].toString()),
-                              _MetricData('Due', wealth['dueCount'].toString()),
-                              _MetricData('Soon', wealth['soonCount'].toString()),
-                              _MetricData('Not Due', wealth['notDueCount'].toString()),
-                              _MetricData('Paid', '€${wealth['paidTotal'].toStringAsFixed(0)}'),
-                              _MetricData('Pending', '€${wealth['pendingTotal'].toStringAsFixed(0)}'),
+                              _MetricData(l10n.assets, wealth['totalEntries'].toString()),
+                              _MetricData(l10n.dueNow, wealth['dueCount'].toString()),
+                              _MetricData(l10n.dueSoon, wealth['soonCount'].toString()),
+                              _MetricData(l10n.notDue, wealth['notDueCount'].toString()),
+                              _MetricData(l10n.paid, '€${wealth['paidTotal'].toStringAsFixed(0)}'),
+                              _MetricData(l10n.zakatable, '€${wealth['pendingTotal'].toStringAsFixed(0)}'),
                             ],
                           ),
                         ),

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../providers/providers.dart';
 import '../services/export_service.dart';
+import '../l10n/app_localizations.dart';
 import 'income_screen.dart';
 import 'wealth_screen.dart';
 import 'statistics_screen.dart';
@@ -19,18 +20,6 @@ class HomeScreen extends ConsumerStatefulWidget {
 class _HomeScreenState extends ConsumerState<HomeScreen> {
   int _selectedIndex = 0;
   late PageController _pageController;
-
-  final List<String> _titles = const [
-    'Income Entries',
-    'Wealth Assets',
-    'Statistics',
-  ];
-
-  final List<String> _subtitles = const [
-    'Track each income\'s hawl cycle',
-    'Track your wealth and assets',
-    'Combined overview of all zakat',
-  ];
 
   @override
   void initState() {
@@ -61,8 +50,12 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final l10n = AppLocalizations.of(context)!;
     final entriesAsync = ref.watch(entriesNotifierProvider);
     final wealthAsync = ref.watch(wealthNotifierProvider);
+
+    final titles = [l10n.incomeEntries, l10n.wealthAssets, l10n.statistics];
+    final subtitles = [l10n.trackIncomeHawl, l10n.trackWealthAssets, l10n.combinedOverview];
 
     return Scaffold(
       backgroundColor: theme.colorScheme.surface,
@@ -71,11 +64,11 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              _titles[_selectedIndex],
+              titles[_selectedIndex],
               style: const TextStyle(fontWeight: FontWeight.bold),
             ),
             Text(
-              _subtitles[_selectedIndex],
+              subtitles[_selectedIndex],
               style: theme.textTheme.labelSmall?.copyWith(
                 color: theme.colorScheme.onSurface.withValues(alpha: 0.7),
               ),
@@ -87,7 +80,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           if (_selectedIndex != 2)
             IconButton(
               icon: const Icon(Icons.file_download_outlined),
-              tooltip: 'Export CSV',
+              tooltip: l10n.exportCSV,
               onPressed: () async {
                 if (_selectedIndex == 0) {
                   // Export income entries
@@ -96,7 +89,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                     await ExportService.exportToCSV(entries);
                     if (context.mounted) {
                       ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(content: Text('Income entries exported successfully!')),
+                        SnackBar(content: Text(l10n.incomeEntriesExported)),
                       );
                     }
                   }
@@ -107,7 +100,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                     await ExportService.exportWealthToCSV(wealthEntries);
                     if (context.mounted) {
                       ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(content: Text('Wealth assets exported successfully!')),
+                        SnackBar(content: Text(l10n.wealthAssetsExported)),
                       );
                     }
                   }
@@ -117,7 +110,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           // Settings button
           IconButton(
             icon: const Icon(Icons.settings_outlined),
-            tooltip: 'Settings',
+            tooltip: l10n.settings,
             onPressed: () {
               Navigator.of(context).push(
                 MaterialPageRoute(
@@ -140,21 +133,21 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       bottomNavigationBar: NavigationBar(
         selectedIndex: _selectedIndex,
         onDestinationSelected: _onNavigationChanged,
-        destinations: const [
+        destinations: [
           NavigationDestination(
-            icon: Icon(Icons.payments_outlined),
-            selectedIcon: Icon(Icons.payments),
-            label: 'Income',
+            icon: const Icon(Icons.payments_outlined),
+            selectedIcon: const Icon(Icons.payments),
+            label: l10n.income,
           ),
           NavigationDestination(
-            icon: Icon(Icons.account_balance_wallet_outlined),
-            selectedIcon: Icon(Icons.account_balance_wallet),
-            label: 'Wealth',
+            icon: const Icon(Icons.account_balance_wallet_outlined),
+            selectedIcon: const Icon(Icons.account_balance_wallet),
+            label: l10n.wealth,
           ),
           NavigationDestination(
-            icon: Icon(Icons.bar_chart_outlined),
-            selectedIcon: Icon(Icons.bar_chart),
-            label: 'Statistics',
+            icon: const Icon(Icons.bar_chart_outlined),
+            selectedIcon: const Icon(Icons.bar_chart),
+            label: l10n.statistics,
           ),
         ],
       ),
@@ -179,7 +172,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                 }
               },
               icon: const Icon(Icons.add),
-              label: Text(_selectedIndex == 0 ? 'Add Income' : 'Add Asset'),
+              label: Text(_selectedIndex == 0 ? l10n.addIncome : l10n.addAsset),
             ),
     );
   }

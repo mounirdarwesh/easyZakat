@@ -5,6 +5,7 @@ import '../data/models/enums.dart';
 import '../data/models/income_entry.dart';
 import '../widgets/entry_card.dart';
 import '../widgets/transfer_income_dialog.dart';
+import '../l10n/app_localizations.dart';
 
 class IncomeScreen extends ConsumerStatefulWidget {
   const IncomeScreen({super.key});
@@ -68,8 +69,7 @@ class _IncomeScreenState extends ConsumerState<IncomeScreen> {
     return GestureDetector(
       onTap: () {
         setState(() {
-          // Toggle filter: if already selected, deselect (show all)
-          _selectedFilter = isActive ? null : filterStatus;
+          _selectedFilter = filterStatus;
         });
       },
       child: AnimatedContainer(
@@ -133,6 +133,7 @@ class _IncomeScreenState extends ConsumerState<IncomeScreen> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final l10n = AppLocalizations.of(context)!;
     final summaryAsync = ref.watch(summaryProvider);
     final entriesAsync = ref.watch(entriesNotifierProvider);
 
@@ -186,15 +187,15 @@ class _IncomeScreenState extends ConsumerState<IncomeScreen> {
                             const SizedBox(height: 16),
                             Text(
                               _selectedFilter == null
-                                  ? 'No entries found'
-                                  : 'No ${_selectedFilter?.name ?? ''} entries',
+                                  ? l10n.noIncomeFound
+                                  : l10n.noEntriesFilter(_selectedFilter?.name ?? ''),
                               style: theme.textTheme.titleMedium?.copyWith(
                                 color: theme.colorScheme.onSurface.withValues(alpha: 0.5),
                               ),
                             ),
                             const SizedBox(height: 8),
                             Text(
-                              'Add your first income entry to start tracking',
+                              l10n.addFirstIncome,
                               style: theme.textTheme.bodySmall?.copyWith(
                                 color: theme.colorScheme.onSurface.withValues(alpha: 0.5),
                               ),
@@ -269,9 +270,10 @@ class _IncomeScreenState extends ConsumerState<IncomeScreen> {
             );
 
             if (mounted) {
+              final l10n = AppLocalizations.of(context)!;
               navigator.pop();
               scaffoldMessenger.showSnackBar(
-                const SnackBar(content: Text('Income transferred to bank and marked as paid')),
+                SnackBar(content: Text(l10n.incomeTransferred)),
               );
             }
           },
@@ -283,9 +285,10 @@ class _IncomeScreenState extends ConsumerState<IncomeScreen> {
             await ref.read(entriesNotifierProvider.notifier).markAsPaid(entry.id);
 
             if (mounted) {
+              final l10n = AppLocalizations.of(context)!;
               navigator.pop();
               scaffoldMessenger.showSnackBar(
-                const SnackBar(content: Text('Zakat marked as paid')),
+                SnackBar(content: Text(l10n.zakatMarkedPaid)),
               );
             }
           },
@@ -295,14 +298,16 @@ class _IncomeScreenState extends ConsumerState<IncomeScreen> {
       // Setting disabled, just mark as paid
       await ref.read(entriesNotifierProvider.notifier).markAsPaid(entry.id);
       if (mounted) {
+        final l10n = AppLocalizations.of(context)!;
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Zakat marked as paid')),
+          SnackBar(content: Text(l10n.zakatMarkedPaid)),
         );
       }
     }
   }
 
   void _showEntryDetails(IncomeEntry entry) {
+    final l10n = AppLocalizations.of(context)!;
     showModalBottomSheet(
       context: context,
       builder: (context) => Padding(
@@ -312,7 +317,7 @@ class _IncomeScreenState extends ConsumerState<IncomeScreen> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              'Entry Details',
+              l10n.entryDetails,
               style: Theme.of(context).textTheme.titleLarge?.copyWith(
                     fontWeight: FontWeight.bold,
                   ),
@@ -320,26 +325,27 @@ class _IncomeScreenState extends ConsumerState<IncomeScreen> {
             const SizedBox(height: 24),
             ListTile(
               leading: const Icon(Icons.delete_outline),
-              title: const Text('Delete Entry'),
+              title: Text(l10n.deleteEntry),
               textColor: Colors.red,
               iconColor: Colors.red,
               onTap: () async {
+                final l10nDialog = AppLocalizations.of(context)!;
                 final scaffoldMessenger = ScaffoldMessenger.of(context);
                 Navigator.pop(context);
                 final confirmed = await showDialog<bool>(
                   context: context,
                   builder: (context) => AlertDialog(
-                    title: const Text('Delete Entry'),
-                    content: const Text('Are you sure you want to delete this entry?'),
+                    title: Text(l10nDialog.deleteEntry),
+                    content: Text(l10nDialog.deleteEntryConfirm),
                     actions: [
                       TextButton(
                         onPressed: () => Navigator.pop(context, false),
-                        child: const Text('Cancel'),
+                        child: Text(l10nDialog.cancel),
                       ),
                       TextButton(
                         onPressed: () => Navigator.pop(context, true),
                         style: TextButton.styleFrom(foregroundColor: Colors.red),
-                        child: const Text('Delete'),
+                        child: Text(l10nDialog.delete),
                       ),
                     ],
                   ),
@@ -348,8 +354,9 @@ class _IncomeScreenState extends ConsumerState<IncomeScreen> {
                 if (confirmed == true) {
                   await ref.read(entriesNotifierProvider.notifier).deleteEntry(entry.id);
                   if (mounted) {
+                    final l10nSnackbar = AppLocalizations.of(context)!;
                     scaffoldMessenger.showSnackBar(
-                      const SnackBar(content: Text('Entry deleted')),
+                      SnackBar(content: Text(l10nSnackbar.entryDeleted)),
                     );
                   }
                 }
@@ -392,6 +399,7 @@ class _FilterPillsDelegate extends SliverPersistentHeaderDelegate {
 
   @override
   Widget build(BuildContext context, double shrinkOffset, bool overlapsContent) {
+    final l10n = AppLocalizations.of(context)!;
     return Container(
       color: theme.colorScheme.surface,
       child: summaryAsync.when(
@@ -403,7 +411,7 @@ class _FilterPillsDelegate extends SliverPersistentHeaderDelegate {
             padding: const EdgeInsets.symmetric(horizontal: 16),
             children: [
               buildPill(
-                label: 'All',
+                label: l10n.all,
                 value: summary['totalEntries'].toString(),
                 color: theme.colorScheme.primary,
                 icon: Icons.list_rounded,
@@ -411,7 +419,7 @@ class _FilterPillsDelegate extends SliverPersistentHeaderDelegate {
                 summary: summary,
               ),
               buildPill(
-                label: 'Due Now',
+                label: l10n.dueNow,
                 value: summary['dueCount'].toString(),
                 color: const Color(0xFFEF4444),
                 icon: Icons.warning_rounded,
@@ -419,7 +427,7 @@ class _FilterPillsDelegate extends SliverPersistentHeaderDelegate {
                 summary: summary,
               ),
               buildPill(
-                label: 'Due Soon',
+                label: l10n.dueSoon,
                 value: summary['soonCount'].toString(),
                 color: const Color(0xFFF59E0B),
                 icon: Icons.schedule_rounded,
@@ -427,7 +435,7 @@ class _FilterPillsDelegate extends SliverPersistentHeaderDelegate {
                 summary: summary,
               ),
               buildPill(
-                label: 'Not Due',
+                label: l10n.notDue,
                 value: summary['notDueCount'].toString(),
                 color: const Color(0xFF6B7280),
                 icon: Icons.access_time_rounded,
@@ -435,7 +443,7 @@ class _FilterPillsDelegate extends SliverPersistentHeaderDelegate {
                 summary: summary,
               ),
               buildPill(
-                label: 'Paid',
+                label: l10n.paid,
                 value: summary['paidTotal'].toStringAsFixed(0),
                 color: const Color(0xFF22C55E),
                 icon: Icons.check_circle_rounded,

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import '../data/models/income_entry.dart';
 import '../data/models/wealth_entry.dart';
+import '../l10n/app_localizations.dart';
 
 /// Dialog for transferring income to a bank account when marking zakat as paid
 class TransferIncomeDialog extends StatefulWidget {
@@ -37,6 +38,7 @@ class _TransferIncomeDialogState extends State<TransferIncomeDialog> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final l10n = AppLocalizations.of(context)!;
     final currencyFormat = NumberFormat.currency(symbol: widget.incomeEntry.currency.symbol);
 
     return Container(
@@ -64,13 +66,13 @@ class _TransferIncomeDialogState extends State<TransferIncomeDialog> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'Transfer Income to Bank?',
+                      l10n.transferIncomeToBank,
                       style: theme.textTheme.titleLarge?.copyWith(
                         fontWeight: FontWeight.bold,
                       ),
                     ),
                     Text(
-                      'Add income to your bank account',
+                      l10n.addIncomeToBank,
                       style: theme.textTheme.bodySmall?.copyWith(
                         color: theme.colorScheme.onSurface.withValues(alpha: 0.7),
                       ),
@@ -99,7 +101,7 @@ class _TransferIncomeDialogState extends State<TransferIncomeDialog> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'Income Amount',
+                      l10n.incomeAmount,
                       style: theme.textTheme.labelSmall,
                     ),
                     const SizedBox(height: 4),
@@ -140,7 +142,7 @@ class _TransferIncomeDialogState extends State<TransferIncomeDialog> {
                   const SizedBox(width: 12),
                   Expanded(
                     child: Text(
-                      'No bank accounts found. Create a bank account in the Wealth tab first.',
+                      l10n.noBankAccounts,
                       style: theme.textTheme.bodySmall?.copyWith(
                         color: theme.colorScheme.error,
                       ),
@@ -151,7 +153,7 @@ class _TransferIncomeDialogState extends State<TransferIncomeDialog> {
             )
           else ...[
             Text(
-              'Select Bank Account',
+              l10n.selectBankAccount,
               style: theme.textTheme.titleSmall?.copyWith(
                 fontWeight: FontWeight.w600,
               ),
@@ -191,7 +193,7 @@ class _TransferIncomeDialogState extends State<TransferIncomeDialog> {
                               if (!isCurrencyMatch)
                                 Chip(
                                   label: Text(
-                                    'Different currency',
+                                    l10n.differentCurrency,
                                     style: theme.textTheme.labelSmall,
                                   ),
                                   backgroundColor: theme.colorScheme.warningContainer,
@@ -202,7 +204,7 @@ class _TransferIncomeDialogState extends State<TransferIncomeDialog> {
                             ],
                           ),
                           Text(
-                            'Balance: ${bankCurrency.format(bank.currentBalance)}',
+                            '${l10n.balance}: ${bankCurrency.format(bank.currentBalance)}',
                             style: theme.textTheme.bodySmall?.copyWith(
                               color: theme.colorScheme.onSurface.withValues(alpha: 0.6),
                             ),
@@ -228,7 +230,7 @@ class _TransferIncomeDialogState extends State<TransferIncomeDialog> {
             children: [
               TextButton(
                 onPressed: widget.onSkip,
-                child: const Text('Skip Transfer'),
+                child: Text(l10n.skipTransfer),
               ),
               const SizedBox(width: 8),
               FilledButton.icon(
@@ -238,7 +240,7 @@ class _TransferIncomeDialogState extends State<TransferIncomeDialog> {
                         widget.onTransfer(_selectedBankId!);
                       },
                 icon: const Icon(Icons.check),
-                label: const Text('Transfer & Mark Paid'),
+                label: Text(l10n.transferAndMarkPaid),
               ),
             ],
           ),

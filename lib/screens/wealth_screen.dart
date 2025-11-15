@@ -5,6 +5,7 @@ import '../providers/providers.dart';
 import '../data/models/enums.dart';
 import '../data/models/wealth_entry.dart';
 import '../widgets/wealth_card.dart';
+import '../l10n/app_localizations.dart';
 
 class WealthScreen extends ConsumerStatefulWidget {
   const WealthScreen({super.key});
@@ -66,12 +67,11 @@ class _WealthScreenState extends ConsumerState<WealthScreen> {
     final isMonetary = label.contains('Total') || label.contains('Balance');
 
     return GestureDetector(
-      onTap: filterStatus != null ? () {
+      onTap: () {
         setState(() {
-          // Toggle filter: if already selected, deselect (show all)
-          _selectedFilter = isActive ? null : filterStatus;
+          _selectedFilter = filterStatus;
         });
-      } : null,
+      },
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 200),
         margin: const EdgeInsets.only(right: 10),
@@ -133,6 +133,7 @@ class _WealthScreenState extends ConsumerState<WealthScreen> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final l10n = AppLocalizations.of(context)!;
     final summaryAsync = ref.watch(wealthSummaryProvider);
     final entriesAsync = ref.watch(wealthNotifierProvider);
 
@@ -186,15 +187,15 @@ class _WealthScreenState extends ConsumerState<WealthScreen> {
                             const SizedBox(height: 16),
                             Text(
                               _selectedFilter == null
-                                  ? 'No wealth assets found'
-                                  : 'No ${_selectedFilter?.name ?? ''} assets',
+                                  ? l10n.noWealthFound
+                                  : l10n.noAssetsFilter(_selectedFilter?.name ?? ''),
                               style: theme.textTheme.titleMedium?.copyWith(
                                 color: theme.colorScheme.onSurface.withValues(alpha: 0.5),
                               ),
                             ),
                             const SizedBox(height: 8),
                             Text(
-                              'Add your first wealth asset to start tracking',
+                              l10n.addFirstAsset,
                               style: theme.textTheme.bodySmall?.copyWith(
                                 color: theme.colorScheme.onSurface.withValues(alpha: 0.5),
                               ),
@@ -248,6 +249,7 @@ class _WealthScreenState extends ConsumerState<WealthScreen> {
   void _showUpdateBalanceDialog(WealthEntry entry) {
     final balanceController = TextEditingController(text: entry.currentBalance.toStringAsFixed(2));
     final notesController = TextEditingController();
+    final l10n = AppLocalizations.of(context)!;
 
     showModalBottomSheet(
       context: context,
@@ -264,7 +266,7 @@ class _WealthScreenState extends ConsumerState<WealthScreen> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              'Update Balance',
+              l10n.updateBalance,
               style: Theme.of(context).textTheme.titleLarge?.copyWith(
                     fontWeight: FontWeight.bold,
                   ),
@@ -277,11 +279,11 @@ class _WealthScreenState extends ConsumerState<WealthScreen> {
             const SizedBox(height: 24),
             TextField(
               controller: balanceController,
-              keyboardType: TextInputType.numberWithOptions(decimal: true),
+              keyboardType: const TextInputType.numberWithOptions(decimal: true),
               decoration: InputDecoration(
-                labelText: 'New Balance',
+                labelText: l10n.newBalance,
                 prefixText: '€',
-                border: OutlineInputBorder(),
+                border: const OutlineInputBorder(),
               ),
               autofocus: true,
             ),
@@ -289,8 +291,8 @@ class _WealthScreenState extends ConsumerState<WealthScreen> {
             TextField(
               controller: notesController,
               decoration: InputDecoration(
-                labelText: 'Notes (optional)',
-                border: OutlineInputBorder(),
+                labelText: l10n.notesOptional,
+                border: const OutlineInputBorder(),
               ),
               maxLines: 2,
             ),
@@ -300,7 +302,7 @@ class _WealthScreenState extends ConsumerState<WealthScreen> {
               children: [
                 TextButton(
                   onPressed: () => Navigator.pop(context),
-                  child: const Text('Cancel'),
+                  child: Text(l10n.cancel),
                 ),
                 const SizedBox(width: 8),
                 FilledButton(
@@ -315,14 +317,15 @@ class _WealthScreenState extends ConsumerState<WealthScreen> {
                             notes: notesController.text.isEmpty ? null : notesController.text,
                           );
                       if (mounted) {
+                        final l10nDialog = AppLocalizations.of(context)!;
                         navigator.pop();
                         scaffoldMessenger.showSnackBar(
-                          const SnackBar(content: Text('Balance updated')),
+                          SnackBar(content: Text(l10nDialog.balanceUpdated)),
                         );
                       }
                     }
                   },
-                  child: const Text('Update'),
+                  child: Text(l10n.update),
                 ),
               ],
             ),
@@ -334,6 +337,7 @@ class _WealthScreenState extends ConsumerState<WealthScreen> {
   }
 
   void _showEntryDetails(WealthEntry entry) {
+    final l10n = AppLocalizations.of(context)!;
     showModalBottomSheet(
       context: context,
       builder: (context) => Padding(
@@ -351,7 +355,7 @@ class _WealthScreenState extends ConsumerState<WealthScreen> {
             const SizedBox(height: 24),
             ListTile(
               leading: const Icon(Icons.history),
-              title: const Text('View Balance History'),
+              title: Text(l10n.balanceHistory),
               onTap: () {
                 Navigator.pop(context);
                 _showBalanceHistory(entry);
@@ -359,26 +363,27 @@ class _WealthScreenState extends ConsumerState<WealthScreen> {
             ),
             ListTile(
               leading: const Icon(Icons.delete_outline),
-              title: const Text('Delete Asset'),
+              title: Text(l10n.deleteAsset),
               textColor: Colors.red,
               iconColor: Colors.red,
               onTap: () async {
+                final l10nDialog = AppLocalizations.of(context)!;
                 final scaffoldMessenger = ScaffoldMessenger.of(context);
                 Navigator.pop(context);
                 final confirmed = await showDialog<bool>(
                   context: context,
                   builder: (context) => AlertDialog(
-                    title: const Text('Delete Asset'),
-                    content: const Text('Are you sure you want to delete this asset? This will also delete all balance history.'),
+                    title: Text(l10nDialog.deleteAsset),
+                    content: Text(l10nDialog.deleteAssetConfirm),
                     actions: [
                       TextButton(
                         onPressed: () => Navigator.pop(context, false),
-                        child: const Text('Cancel'),
+                        child: Text(l10nDialog.cancel),
                       ),
                       TextButton(
                         onPressed: () => Navigator.pop(context, true),
                         style: TextButton.styleFrom(foregroundColor: Colors.red),
-                        child: const Text('Delete'),
+                        child: Text(l10nDialog.delete),
                       ),
                     ],
                   ),
@@ -387,8 +392,9 @@ class _WealthScreenState extends ConsumerState<WealthScreen> {
                 if (confirmed == true) {
                   await ref.read(wealthNotifierProvider.notifier).deleteEntry(entry.id);
                   if (mounted) {
+                    final l10nSnackbar = AppLocalizations.of(context)!;
                     scaffoldMessenger.showSnackBar(
-                      const SnackBar(content: Text('Asset deleted')),
+                      SnackBar(content: Text(l10nSnackbar.assetDeleted)),
                     );
                   }
                 }
@@ -415,6 +421,7 @@ class _WealthScreenState extends ConsumerState<WealthScreen> {
           final dateFormat = DateFormat('MMM d, yyyy');
           final timeFormat = DateFormat('h:mm a');
 
+          final l10n = AppLocalizations.of(context)!;
           return Container(
             height: MediaQuery.of(context).size.height * 0.75,
             padding: const EdgeInsets.all(24),
@@ -422,7 +429,7 @@ class _WealthScreenState extends ConsumerState<WealthScreen> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'Balance History',
+                  l10n.balanceHistory,
                   style: Theme.of(context).textTheme.titleLarge?.copyWith(
                         fontWeight: FontWeight.bold,
                       ),
@@ -438,7 +445,7 @@ class _WealthScreenState extends ConsumerState<WealthScreen> {
                   Expanded(
                     child: Center(
                       child: Text(
-                        'No balance changes recorded',
+                        l10n.noBalanceChanges,
                         style: Theme.of(context).textTheme.bodyLarge?.copyWith(
                               color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.5),
                             ),
@@ -490,7 +497,7 @@ class _WealthScreenState extends ConsumerState<WealthScreen> {
                                         crossAxisAlignment: CrossAxisAlignment.start,
                                         children: [
                                           Text(
-                                            'Previous',
+                                            l10n.previous,
                                             style: Theme.of(context).textTheme.labelSmall,
                                           ),
                                           Text(
@@ -516,7 +523,7 @@ class _WealthScreenState extends ConsumerState<WealthScreen> {
                                         crossAxisAlignment: CrossAxisAlignment.start,
                                         children: [
                                           Text(
-                                            'New',
+                                            l10n.newLabel,
                                             style: Theme.of(context).textTheme.labelSmall,
                                           ),
                                           Text(
@@ -628,6 +635,7 @@ class _FilterPillsDelegate extends SliverPersistentHeaderDelegate {
 
   @override
   Widget build(BuildContext context, double shrinkOffset, bool overlapsContent) {
+    final l10n = AppLocalizations.of(context)!;
     return Container(
       color: theme.colorScheme.surface,
       child: summaryAsync.when(
@@ -639,7 +647,7 @@ class _FilterPillsDelegate extends SliverPersistentHeaderDelegate {
             padding: const EdgeInsets.symmetric(horizontal: 16),
             children: [
               buildPill(
-                label: 'All',
+                label: l10n.all,
                 value: summary['totalEntries'].toString(),
                 color: theme.colorScheme.primary,
                 icon: Icons.list_rounded,
@@ -647,7 +655,7 @@ class _FilterPillsDelegate extends SliverPersistentHeaderDelegate {
                 summary: summary,
               ),
               buildPill(
-                label: 'Due Now',
+                label: l10n.dueNow,
                 value: summary['dueCount'].toString(),
                 color: const Color(0xFFEF4444),
                 icon: Icons.warning_rounded,
@@ -655,7 +663,7 @@ class _FilterPillsDelegate extends SliverPersistentHeaderDelegate {
                 summary: summary,
               ),
               buildPill(
-                label: 'Due Soon',
+                label: l10n.dueSoon,
                 value: summary['soonCount'].toString(),
                 color: const Color(0xFFF59E0B),
                 icon: Icons.schedule_rounded,
@@ -663,7 +671,7 @@ class _FilterPillsDelegate extends SliverPersistentHeaderDelegate {
                 summary: summary,
               ),
               buildPill(
-                label: 'Not Due',
+                label: l10n.notDue,
                 value: summary['notDueCount'].toString(),
                 color: const Color(0xFF6B7280),
                 icon: Icons.access_time_rounded,
@@ -671,7 +679,7 @@ class _FilterPillsDelegate extends SliverPersistentHeaderDelegate {
                 summary: summary,
               ),
               buildPill(
-                label: 'Paid',
+                label: l10n.paid,
                 value: summary['paidTotal'].toStringAsFixed(0),
                 color: const Color(0xFF22C55E),
                 icon: Icons.check_circle_rounded,
