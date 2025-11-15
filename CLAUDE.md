@@ -1,0 +1,1 @@
+- when build something run flutter analyze
