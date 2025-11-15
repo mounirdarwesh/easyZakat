@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../providers/providers.dart';
 import '../data/models/enums.dart';
+import '../l10n/app_localizations.dart';
 
 class SettingsScreen extends ConsumerWidget {
   const SettingsScreen({super.key});
@@ -10,13 +11,14 @@ class SettingsScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final settingsAsync = ref.watch(settingsProvider);
     final theme = Theme.of(context);
+    final l10n = AppLocalizations.of(context)!;
 
     return Scaffold(
       backgroundColor: theme.colorScheme.surface,
       appBar: AppBar(
-        title: const Text(
-          'Settings',
-          style: TextStyle(fontWeight: FontWeight.bold),
+        title: Text(
+          l10n.settings,
+          style: const TextStyle(fontWeight: FontWeight.bold),
         ),
       ),
       body: settingsAsync.when(
@@ -26,44 +28,44 @@ class SettingsScreen extends ConsumerWidget {
           padding: const EdgeInsets.symmetric(vertical: 8),
           children: [
             // Zakat Calculation Section
-            _buildSectionHeader(context, 'Zakat Calculation'),
+            _buildSectionHeader(context, l10n.zakatCalculation),
             _buildSettingTile(
               context: context,
               icon: Icons.calendar_today_outlined,
-              title: 'Hawl Period (Days)',
-              subtitle: '${settings.hawlDays} days',
+              title: l10n.hawlPeriodDays,
+              subtitle: '${settings.hawlDays} ${l10n.days}',
               trailing: Icon(Icons.chevron_right, color: theme.colorScheme.onSurface.withValues(alpha: 0.5)),
               onTap: () => _showHawlDaysDialog(context, ref, settings.hawlDays),
             ),
             _buildSettingTile(
               context: context,
               icon: Icons.attach_money_outlined,
-              title: 'Default Currency',
+              title: l10n.defaultCurrency,
               subtitle: '${settings.defaultCurrency.name} (${settings.defaultCurrency.symbol})',
               trailing: Icon(Icons.chevron_right, color: theme.colorScheme.onSurface.withValues(alpha: 0.5)),
-              onTap: () => _showCurrencyDialog(context, ref, settings.defaultCurrency),
+              onTap: () => _showCurrencyDialog(context, ref, settings.defaultCurrency, l10n),
             ),
             _buildDivider(),
 
             // Reminders Section
-            _buildSectionHeader(context, 'Reminders'),
+            _buildSectionHeader(context, l10n.reminders),
             _buildSettingTile(
               context: context,
               icon: Icons.notifications_outlined,
-              title: 'Reminder Days Before',
-              subtitle: '${settings.reminderDaysBefore} days before hawl date',
+              title: l10n.reminderDaysBefore,
+              subtitle: '${settings.reminderDaysBefore} ${l10n.days}',
               trailing: Icon(Icons.chevron_right, color: theme.colorScheme.onSurface.withValues(alpha: 0.5)),
-              onTap: () => _showReminderDaysDialog(context, ref, settings.reminderDaysBefore),
+              onTap: () => _showReminderDaysDialog(context, ref, settings.reminderDaysBefore, l10n),
             ),
             _buildDivider(),
 
             // Calendar Section
-            _buildSectionHeader(context, 'Calendar'),
+            _buildSectionHeader(context, l10n.calendar),
             _buildSwitchTile(
               context: context,
               icon: Icons.calendar_month_outlined,
-              title: 'Use Hijri Calendar',
-              subtitle: 'Display dates in Islamic calendar',
+              title: l10n.useHijriCalendar,
+              subtitle: l10n.displayDatesIslamic,
               value: settings.useHijriCalendar,
               onChanged: (value) async {
                 final updatedSettings = settings.copyWith(useHijriCalendar: value);
@@ -74,12 +76,12 @@ class SettingsScreen extends ConsumerWidget {
             _buildDivider(),
 
             // Income Transfer Section
-            _buildSectionHeader(context, 'Income Management'),
+            _buildSectionHeader(context, l10n.incomeManagement),
             _buildSwitchTile(
               context: context,
               icon: Icons.account_balance_outlined,
-              title: 'Auto-transfer to Bank',
-              subtitle: 'Prompt to add income to bank account when marking zakat as paid',
+              title: l10n.autoTransferToBank,
+              subtitle: l10n.promptTransferIncome,
               value: settings.autoTransferIncomeToBank,
               onChanged: (value) async {
                 final updatedSettings = settings.copyWith(autoTransferIncomeToBank: value);
@@ -89,8 +91,20 @@ class SettingsScreen extends ConsumerWidget {
             ),
             _buildDivider(),
 
+            // Language Section
+            _buildSectionHeader(context, l10n.language),
+            _buildSettingTile(
+              context: context,
+              icon: Icons.language_outlined,
+              title: l10n.language,
+              subtitle: settings.languageCode == 'ar' ? l10n.arabic : l10n.english,
+              trailing: Icon(Icons.chevron_right, color: theme.colorScheme.onSurface.withValues(alpha: 0.5)),
+              onTap: () => _showLanguageDialog(context, ref, settings.languageCode, l10n),
+            ),
+            _buildDivider(),
+
             // About Section
-            _buildSectionHeader(context, 'About'),
+            _buildSectionHeader(context, l10n.about),
             _buildSettingTile(
               context: context,
               icon: Icons.info_outline,
@@ -184,23 +198,24 @@ class SettingsScreen extends ConsumerWidget {
 
   void _showHawlDaysDialog(BuildContext context, WidgetRef ref, int currentValue) {
     final controller = TextEditingController(text: currentValue.toString());
+    final l10n = AppLocalizations.of(context)!;
     showDialog(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Hawl Period'),
+        title: Text(l10n.hawlPeriod),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text('Enter the number of days in a hawl period (lunar year is 354 days):'),
+            Text(l10n.enterHawlDays),
             const SizedBox(height: 16),
             TextField(
               controller: controller,
               keyboardType: TextInputType.number,
-              decoration: const InputDecoration(
-                labelText: 'Days',
-                border: OutlineInputBorder(),
-                suffixText: 'days',
+              decoration: InputDecoration(
+                labelText: l10n.days,
+                border: const OutlineInputBorder(),
+                suffixText: l10n.days,
               ),
               autofocus: true,
             ),
@@ -209,7 +224,7 @@ class SettingsScreen extends ConsumerWidget {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context),
-            child: const Text('Cancel'),
+            child: Text(l10n.cancel),
           ),
           FilledButton(
             onPressed: () async {
@@ -220,18 +235,18 @@ class SettingsScreen extends ConsumerWidget {
                 if (context.mounted) Navigator.pop(context);
               }
             },
-            child: const Text('Save'),
+            child: Text(l10n.save),
           ),
         ],
       ),
     );
   }
 
-  void _showCurrencyDialog(BuildContext context, WidgetRef ref, Currency currentCurrency) {
+  void _showCurrencyDialog(BuildContext context, WidgetRef ref, Currency currentCurrency, AppLocalizations l10n) {
     showDialog(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Default Currency'),
+        title: Text(l10n.defaultCurrency),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           children: Currency.values.map((currency) {
@@ -266,32 +281,32 @@ class SettingsScreen extends ConsumerWidget {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context),
-            child: const Text('Cancel'),
+            child: Text(l10n.cancel),
           ),
         ],
       ),
     );
   }
 
-  void _showReminderDaysDialog(BuildContext context, WidgetRef ref, int currentValue) {
+  void _showReminderDaysDialog(BuildContext context, WidgetRef ref, int currentValue, AppLocalizations l10n) {
     final controller = TextEditingController(text: currentValue.toString());
     showDialog(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Reminder Days Before'),
+        title: Text(l10n.reminderDaysBefore),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text('Show "Due Soon" status this many days before hawl date:'),
+            Text(l10n.enterReminderDays),
             const SizedBox(height: 16),
             TextField(
               controller: controller,
               keyboardType: TextInputType.number,
-              decoration: const InputDecoration(
-                labelText: 'Days',
-                border: OutlineInputBorder(),
-                suffixText: 'days',
+              decoration: InputDecoration(
+                labelText: l10n.days,
+                border: const OutlineInputBorder(),
+                suffixText: l10n.days,
               ),
               autofocus: true,
             ),
@@ -300,7 +315,7 @@ class SettingsScreen extends ConsumerWidget {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context),
-            child: const Text('Cancel'),
+            child: Text(l10n.cancel),
           ),
           FilledButton(
             onPressed: () async {
@@ -311,7 +326,7 @@ class SettingsScreen extends ConsumerWidget {
                 if (context.mounted) Navigator.pop(context);
               }
             },
-            child: const Text('Save'),
+            child: Text(l10n.save),
           ),
         ],
       ),
@@ -319,57 +334,120 @@ class SettingsScreen extends ConsumerWidget {
   }
 
   void _showAboutZakatDialog(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
     showDialog(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('About Zakat'),
-        content: const SingleChildScrollView(
+        title: Text(l10n.aboutZakat),
+        content: SingleChildScrollView(
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                'What is Zakat?',
-                style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+                l10n.whatIsZakat,
+                style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
               ),
-              SizedBox(height: 8),
+              const SizedBox(height: 8),
+              Text(l10n.zakatDescription),
+              const SizedBox(height: 16),
               Text(
-                'Zakat is one of the Five Pillars of Islam. It is a mandatory charitable contribution, calculated as 2.5% of a Muslim\'s total savings and wealth above a minimum amount known as nisab.',
+                l10n.hawlPeriodTitle,
+                style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
               ),
-              SizedBox(height: 16),
+              const SizedBox(height: 8),
+              Text(l10n.hawlPeriodDescription),
+              const SizedBox(height: 16),
               Text(
-                'Hawl Period',
-                style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+                l10n.calculationTitle,
+                style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
               ),
-              SizedBox(height: 8),
+              const SizedBox(height: 8),
+              Text(l10n.calculationDescription),
+              const SizedBox(height: 16),
               Text(
-                'Zakat becomes obligatory after wealth has been in one\'s possession for a lunar year (hawl), which is 354 days.',
+                l10n.nisabThreshold,
+                style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
               ),
-              SizedBox(height: 16),
-              Text(
-                'Calculation',
-                style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
-              ),
-              SizedBox(height: 8),
-              Text(
-                'Zakat = 2.5% × (Total Wealth Above Nisab)\n\nThis app helps you track both income and wealth assets, calculating zakat for each item individually based on its own hawl cycle.',
-              ),
-              SizedBox(height: 16),
-              Text(
-                'Nisab Threshold',
-                style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
-              ),
-              SizedBox(height: 8),
-              Text(
-                '• Gold: 85 grams\n• Silver: 595 grams',
-              ),
+              const SizedBox(height: 8),
+              Text(l10n.nisabValues),
             ],
           ),
         ),
         actions: [
           FilledButton(
             onPressed: () => Navigator.pop(context),
-            child: const Text('Close'),
+            child: Text(l10n.close),
+          ),
+        ],
+      ),
+    );
+  }
+
+  void _showLanguageDialog(BuildContext context, WidgetRef ref, String currentLanguage, AppLocalizations l10n) {
+    showDialog(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(l10n.selectLanguage),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            InkWell(
+              onTap: () async {
+                await ref.read(settingsRepositoryProvider).updateLanguageCode('en');
+                ref.invalidate(settingsProvider);
+                if (context.mounted) Navigator.pop(context);
+              },
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 16),
+                child: Row(
+                  children: [
+                    Icon(
+                      currentLanguage == 'en' ? Icons.radio_button_checked : Icons.radio_button_unchecked,
+                      color: currentLanguage == 'en' ? Theme.of(context).colorScheme.primary : null,
+                    ),
+                    const SizedBox(width: 16),
+                    Text(
+                      'English',
+                      style: TextStyle(
+                        fontWeight: currentLanguage == 'en' ? FontWeight.w600 : FontWeight.normal,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            InkWell(
+              onTap: () async {
+                await ref.read(settingsRepositoryProvider).updateLanguageCode('ar');
+                ref.invalidate(settingsProvider);
+                if (context.mounted) Navigator.pop(context);
+              },
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 16),
+                child: Row(
+                  children: [
+                    Icon(
+                      currentLanguage == 'ar' ? Icons.radio_button_checked : Icons.radio_button_unchecked,
+                      color: currentLanguage == 'ar' ? Theme.of(context).colorScheme.primary : null,
+                    ),
+                    const SizedBox(width: 16),
+                    Text(
+                      'العربية',
+                      style: TextStyle(
+                        fontWeight: currentLanguage == 'ar' ? FontWeight.w600 : FontWeight.normal,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: Text(l10n.cancel),
           ),
         ],
       ),
