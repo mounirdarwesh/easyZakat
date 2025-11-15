@@ -262,6 +262,7 @@ class _IncomeScreenState extends ConsumerState<IncomeScreen> {
           onTransfer: (bankAccountId) async {
             final navigator = Navigator.of(context);
             final scaffoldMessenger = ScaffoldMessenger.of(context);
+            final l10n = AppLocalizations.of(context)!;
 
             // Transfer and mark as paid
             await ref.read(entriesNotifierProvider.notifier).markAsPaidWithTransfer(
@@ -270,7 +271,6 @@ class _IncomeScreenState extends ConsumerState<IncomeScreen> {
             );
 
             if (mounted) {
-              final l10n = AppLocalizations.of(context)!;
               navigator.pop();
               scaffoldMessenger.showSnackBar(
                 SnackBar(content: Text(l10n.incomeTransferred)),
@@ -280,12 +280,12 @@ class _IncomeScreenState extends ConsumerState<IncomeScreen> {
           onSkip: () async {
             final navigator = Navigator.of(context);
             final scaffoldMessenger = ScaffoldMessenger.of(context);
+            final l10n = AppLocalizations.of(context)!;
 
             // Just mark as paid without transfer
             await ref.read(entriesNotifierProvider.notifier).markAsPaid(entry.id);
 
             if (mounted) {
-              final l10n = AppLocalizations.of(context)!;
               navigator.pop();
               scaffoldMessenger.showSnackBar(
                 SnackBar(content: Text(l10n.zakatMarkedPaid)),
@@ -354,9 +354,8 @@ class _IncomeScreenState extends ConsumerState<IncomeScreen> {
                 if (confirmed == true) {
                   await ref.read(entriesNotifierProvider.notifier).deleteEntry(entry.id);
                   if (mounted) {
-                    final l10nSnackbar = AppLocalizations.of(context)!;
                     scaffoldMessenger.showSnackBar(
-                      SnackBar(content: Text(l10nSnackbar.entryDeleted)),
+                      SnackBar(content: Text(l10nDialog.entryDeleted)),
                     );
                   }
                 }

@@ -311,13 +311,13 @@ class _WealthScreenState extends ConsumerState<WealthScreen> {
                     if (newBalance != null) {
                       final navigator = Navigator.of(context);
                       final scaffoldMessenger = ScaffoldMessenger.of(context);
+                      final l10nDialog = AppLocalizations.of(context)!;
                       await ref.read(wealthNotifierProvider.notifier).updateBalance(
                             id: entry.id,
                             newBalance: newBalance,
                             notes: notesController.text.isEmpty ? null : notesController.text,
                           );
                       if (mounted) {
-                        final l10nDialog = AppLocalizations.of(context)!;
                         navigator.pop();
                         scaffoldMessenger.showSnackBar(
                           SnackBar(content: Text(l10nDialog.balanceUpdated)),
@@ -392,9 +392,8 @@ class _WealthScreenState extends ConsumerState<WealthScreen> {
                 if (confirmed == true) {
                   await ref.read(wealthNotifierProvider.notifier).deleteEntry(entry.id);
                   if (mounted) {
-                    final l10nSnackbar = AppLocalizations.of(context)!;
                     scaffoldMessenger.showSnackBar(
-                      SnackBar(content: Text(l10nSnackbar.assetDeleted)),
+                      SnackBar(content: Text(l10nDialog.assetDeleted)),
                     );
                   }
                 }
