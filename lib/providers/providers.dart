@@ -292,8 +292,8 @@ class WealthNotifier extends StateNotifier<AsyncValue<List<WealthEntry>>> {
     _ref.invalidate(combinedSummaryProvider);
   }
 
-  Future<void> markAsPaid(String id) async {
-    await _repository.markAsPaid(id);
+  Future<void> markAsPaid(String id, int hawlDays) async {
+    await _repository.markAsPaid(id, hawlDays);
     await _loadEntries();
     _ref.invalidate(wealthSummaryProvider);
     _ref.invalidate(combinedSummaryProvider);

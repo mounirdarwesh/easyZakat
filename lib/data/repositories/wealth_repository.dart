@@ -110,9 +110,21 @@ class WealthRepository {
     await _db.deleteWealthEntry(id);
   }
 
-  /// Mark entry as paid
-  Future<void> markAsPaid(String id) async {
-    await _db.markWealthAsPaid(id, DateTime.now());
+  /// Mark entry as paid and reset hawl cycle
+  Future<void> markAsPaid(String id, int hawlDays) async {
+    final entry = await getEntry(id);
+    if (entry == null) return;
+
+    final now = DateTime.now();
+    final newHawlDate = ZakatCalculator.calculateHawlDate(now, hawlDays);
+
+    // Update entry with paid status and new hawl date
+    final updated = entry.copyWith(
+      paidAt: now,
+      hawlDate: newHawlDate,
+    );
+
+    await _db.updateWealthEntry(updated);
   }
 
   /// Get balance history for an entry

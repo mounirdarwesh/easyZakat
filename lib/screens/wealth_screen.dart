@@ -218,7 +218,8 @@ class _WealthScreenState extends ConsumerState<WealthScreen> {
                               _showEntryDetails(entry);
                             },
                             onMarkPaid: () async {
-                              await ref.read(wealthNotifierProvider.notifier).markAsPaid(entry.id);
+                              final settings = await ref.read(settingsProvider.future);
+                              await ref.read(wealthNotifierProvider.notifier).markAsPaid(entry.id, settings.hawlDays);
                             },
                             onUpdateBalance: () {
                               _showUpdateBalanceDialog(entry);
