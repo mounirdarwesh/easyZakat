@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../providers/providers.dart';
 import '../l10n/app_localizations.dart';
+import '../widgets/charts/net_worth_line_chart.dart';
 
 class StatisticsScreen extends ConsumerWidget {
   const StatisticsScreen({super.key});
@@ -169,6 +170,14 @@ class StatisticsScreen extends ConsumerWidget {
                     ),
                   ],
                 ),
+              ),
+            ),
+
+            // Net Worth Chart
+            const SliverToBoxAdapter(
+              child: Padding(
+                padding: EdgeInsets.symmetric(horizontal: 16),
+                child: NetWorthLineChart(),
               ),
             ),
 
