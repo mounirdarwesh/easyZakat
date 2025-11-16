@@ -21,6 +21,7 @@ dependencies:
 
   # UI
   cupertino_icons: ^1.0.8
+  fl_chart: ^0.68.0
 
   # State Management
   flutter_riverpod: ^2.6.1
