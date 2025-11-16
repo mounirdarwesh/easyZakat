@@ -5,6 +5,7 @@ import '../data/repositories/entries_repository.dart';
 import '../data/repositories/settings_repository.dart';
 import '../data/repositories/wealth_repository.dart';
 import '../data/models/income_entry.dart';
+import '../data/models/income_history.dart';
 import '../data/models/wealth_entry.dart';
 import '../data/models/wealth_history.dart';
 import '../data/models/settings.dart';
@@ -63,6 +64,12 @@ final summaryProvider = FutureProvider<Map<String, dynamic>>((ref) async {
 // Selected filter provider (for UI state)
 final selectedFilterProvider = StateProvider<EntryStatus?>((ref) => null);
 
+// Income history provider
+final incomeHistoryProvider = FutureProvider.family<List<IncomeHistory>, String>((ref, categoryId) async {
+  final repository = ref.watch(entriesRepositoryProvider);
+  return await repository.getIncomeHistory(categoryId);
+});
+
 // Notifier for managing entries actions
 class EntriesNotifier extends StateNotifier<AsyncValue<List<IncomeEntry>>> {
   final EntriesRepository _repository;
@@ -77,24 +84,27 @@ class EntriesNotifier extends StateNotifier<AsyncValue<List<IncomeEntry>>> {
     state = await AsyncValue.guard(() => _repository.getAllEntries());
   }
 
-  Future<void> addEntry({
-    required DateTime dateReceived,
+  Future<void> addIncomeToMonth({
+    required int monthNumber,
     required EntryType type,
     required double amount,
     required Currency currency,
     required int hawlDays,
+    DateTime? receivedDate,
     String? notes,
   }) async {
-    await _repository.createEntry(
-      dateReceived: dateReceived,
+    await _repository.addIncomeToMonth(
+      monthNumber: monthNumber,
       type: type,
       amount: amount,
       currency: currency,
       hawlDays: hawlDays,
+      receivedDate: receivedDate,
       notes: notes,
     );
     await _loadEntries();
     _ref.invalidate(summaryProvider);
+    _ref.invalidate(combinedSummaryProvider);
   }
 
   Future<void> updateEntry(IncomeEntry entry) async {
@@ -109,15 +119,17 @@ class EntriesNotifier extends StateNotifier<AsyncValue<List<IncomeEntry>>> {
     _ref.invalidate(summaryProvider);
   }
 
-  Future<void> markAsPaid(String id) async {
-    await _repository.markAsPaid(id);
+  Future<void> markAsPaid(String id, int hawlDays) async {
+    await _repository.markAsPaid(id, hawlDays);
     await _loadEntries();
     _ref.invalidate(summaryProvider);
+    _ref.invalidate(combinedSummaryProvider);
   }
 
   Future<void> markAsPaidWithTransfer({
     required String entryId,
     required String bankAccountId,
+    required int hawlDays,
   }) async {
     // Get the income entry to transfer
     final entries = state.value;
@@ -127,17 +139,17 @@ class EntriesNotifier extends StateNotifier<AsyncValue<List<IncomeEntry>>> {
 
     // Generate descriptive note for history
     final dateFormat = DateFormat('MMM yyyy');
-    final note = 'Income from ${entry.type.label} (${dateFormat.format(entry.dateReceived)}) - Zakat paid';
+    final note = 'Income from ${entry.monthName} (${dateFormat.format(entry.dateFirstReceived)}) - Zakat paid';
 
     // Update bank balance with income amount
     await _ref.read(wealthNotifierProvider.notifier).updateBalance(
       id: bankAccountId,
-      newBalance: await _getBankNewBalance(bankAccountId, entry.amount),
+      newBalance: await _getBankNewBalance(bankAccountId, entry.currentBalance),
       notes: note,
     );
 
     // Mark income as paid
-    await markAsPaid(entryId);
+    await markAsPaid(entryId, hawlDays);
 
     // Invalidate combined summary to update statistics
     _ref.invalidate(combinedSummaryProvider);
@@ -149,6 +161,10 @@ class EntriesNotifier extends StateNotifier<AsyncValue<List<IncomeEntry>>> {
 
     final bank = wealthEntries.firstWhere((e) => e.id == bankId);
     return bank.currentBalance + amountToAdd;
+  }
+
+  Future<List<dynamic>> getIncomeHistory(String categoryId) async {
+    return await _repository.getIncomeHistory(categoryId);
   }
 }
 
