@@ -5,6 +5,7 @@ import '../data/models/enums.dart';
 import '../data/models/income_entry.dart';
 import '../widgets/entry_card.dart';
 import '../widgets/transfer_income_dialog.dart';
+import '../widgets/income_history_dialog.dart';
 import '../l10n/app_localizations.dart';
 
 class IncomeScreen extends ConsumerStatefulWidget {
@@ -31,27 +32,30 @@ class _IncomeScreenState extends ConsumerState<IncomeScreen> {
     }
   }
 
-  /// Sort entries by: Status → Hawl Date → Type (alphabetically)
+  /// Sort entries by: Current Month → Status → Month Order
   List<T> _sortEntries<T>(List<T> entries, DateTime now) {
+    final currentMonth = now.month;
+
     return entries..sort((a, b) {
+      final monthA = (a as dynamic).monthNumber as int;
+      final monthB = (b as dynamic).monthNumber as int;
+
+      // Level 1: Current month always first
+      final isCurrentA = monthA == currentMonth;
+      final isCurrentB = monthB == currentMonth;
+      if (isCurrentA && !isCurrentB) return -1;
+      if (!isCurrentA && isCurrentB) return 1;
+
       // Get status for both entries
       final statusA = (a as dynamic).getStatus(now) as EntryStatus;
       final statusB = (b as dynamic).getStatus(now) as EntryStatus;
 
-      // Level 1: Sort by status priority
+      // Level 2: Sort by status priority
       final statusCompare = _getStatusPriority(statusA).compareTo(_getStatusPriority(statusB));
       if (statusCompare != 0) return statusCompare;
 
-      // Level 2: Sort by hawl date (earliest first within same status)
-      final hawlDateA = (a as dynamic).hawlDate as DateTime;
-      final hawlDateB = (b as dynamic).hawlDate as DateTime;
-      final dateCompare = hawlDateA.compareTo(hawlDateB);
-      if (dateCompare != 0) return dateCompare;
-
-      // Level 3: Sort alphabetically by type label
-      final labelA = (a as dynamic).type.label as String;
-      final labelB = (b as dynamic).type.label as String;
-      return labelA.compareTo(labelB);
+      // Level 3: Sort by month number (chronological order)
+      return monthA.compareTo(monthB);
     });
   }
 
@@ -78,7 +82,7 @@ class _IncomeScreenState extends ConsumerState<IncomeScreen> {
         decoration: BoxDecoration(
           color: isActive
               ? color.withValues(alpha: 0.15)
-              : Theme.of(context).colorScheme.surfaceContainerHighest,
+              : Theme.of(context).colorScheme.surfaceContainerHigh,
           borderRadius: BorderRadius.circular(24),
           border: Border.all(
             color: isActive ? color : color.withValues(alpha: 0.2),
@@ -268,6 +272,7 @@ class _IncomeScreenState extends ConsumerState<IncomeScreen> {
             await ref.read(entriesNotifierProvider.notifier).markAsPaidWithTransfer(
               entryId: entry.id,
               bankAccountId: bankAccountId,
+              hawlDays: settings.hawlDays,
             );
 
             if (mounted) {
@@ -283,7 +288,7 @@ class _IncomeScreenState extends ConsumerState<IncomeScreen> {
             final l10n = AppLocalizations.of(context)!;
 
             // Just mark as paid without transfer
-            await ref.read(entriesNotifierProvider.notifier).markAsPaid(entry.id);
+            await ref.read(entriesNotifierProvider.notifier).markAsPaid(entry.id, settings.hawlDays);
 
             if (mounted) {
               navigator.pop();
@@ -296,7 +301,7 @@ class _IncomeScreenState extends ConsumerState<IncomeScreen> {
       );
     } else {
       // Setting disabled, just mark as paid
-      await ref.read(entriesNotifierProvider.notifier).markAsPaid(entry.id);
+      await ref.read(entriesNotifierProvider.notifier).markAsPaid(entry.id, settings.hawlDays);
       if (mounted) {
         final l10n = AppLocalizations.of(context)!;
         ScaffoldMessenger.of(context).showSnackBar(
@@ -306,62 +311,78 @@ class _IncomeScreenState extends ConsumerState<IncomeScreen> {
     }
   }
 
-  void _showEntryDetails(IncomeEntry entry) {
+  void _showEntryDetails(IncomeEntry entry) async {
     final l10n = AppLocalizations.of(context)!;
+
+    // Get income history for this category
+    final history = await ref.read(incomeHistoryProvider(entry.id).future);
+
+    if (!mounted) return;
+
     showModalBottomSheet(
       context: context,
-      builder: (context) => Padding(
-        padding: const EdgeInsets.all(24),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              l10n.entryDetails,
-              style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                    fontWeight: FontWeight.bold,
-                  ),
-            ),
-            const SizedBox(height: 24),
-            ListTile(
-              leading: const Icon(Icons.delete_outline),
-              title: Text(l10n.deleteEntry),
-              textColor: Colors.red,
-              iconColor: Colors.red,
-              onTap: () async {
-                final l10nDialog = AppLocalizations.of(context)!;
-                final scaffoldMessenger = ScaffoldMessenger.of(context);
-                Navigator.pop(context);
-                final confirmed = await showDialog<bool>(
-                  context: context,
-                  builder: (context) => AlertDialog(
-                    title: Text(l10nDialog.deleteEntry),
-                    content: Text(l10nDialog.deleteEntryConfirm),
-                    actions: [
-                      TextButton(
-                        onPressed: () => Navigator.pop(context, false),
-                        child: Text(l10nDialog.cancel),
+      isScrollControlled: true,
+      builder: (context) => DraggableScrollableSheet(
+        initialChildSize: 0.7,
+        minChildSize: 0.5,
+        maxChildSize: 0.95,
+        expand: false,
+        builder: (context, scrollController) => SingleChildScrollView(
+          controller: scrollController,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              // History Dialog
+              IncomeHistoryDialog(
+                incomeCategory: entry,
+                history: history,
+              ),
+              const SizedBox(height: 8),
+              // Delete Option
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 24),
+                child: ListTile(
+                  leading: const Icon(Icons.delete_outline),
+                  title: Text(l10n.deleteEntry),
+                  textColor: Colors.red,
+                  iconColor: Colors.red,
+                  onTap: () async {
+                    final l10nDialog = AppLocalizations.of(context)!;
+                    final scaffoldMessenger = ScaffoldMessenger.of(context);
+                    Navigator.pop(context);
+                    final confirmed = await showDialog<bool>(
+                      context: context,
+                      builder: (context) => AlertDialog(
+                        title: Text(l10nDialog.deleteEntry),
+                        content: Text(l10nDialog.deleteEntryConfirm),
+                        actions: [
+                          TextButton(
+                            onPressed: () => Navigator.pop(context, false),
+                            child: Text(l10nDialog.cancel),
+                          ),
+                          TextButton(
+                            onPressed: () => Navigator.pop(context, true),
+                            style: TextButton.styleFrom(foregroundColor: Colors.red),
+                            child: Text(l10nDialog.delete),
+                          ),
+                        ],
                       ),
-                      TextButton(
-                        onPressed: () => Navigator.pop(context, true),
-                        style: TextButton.styleFrom(foregroundColor: Colors.red),
-                        child: Text(l10nDialog.delete),
-                      ),
-                    ],
-                  ),
-                );
-
-                if (confirmed == true) {
-                  await ref.read(entriesNotifierProvider.notifier).deleteEntry(entry.id);
-                  if (mounted) {
-                    scaffoldMessenger.showSnackBar(
-                      SnackBar(content: Text(l10nDialog.entryDeleted)),
                     );
-                  }
-                }
-              },
-            ),
-          ],
+
+                    if (confirmed == true) {
+                      await ref.read(entriesNotifierProvider.notifier).deleteEntry(entry.id);
+                      if (mounted) {
+                        scaffoldMessenger.showSnackBar(
+                          SnackBar(content: Text(l10nDialog.entryDeleted)),
+                        );
+                      }
+                    }
+                  },
+                ),
+              ),
+              const SizedBox(height: 16),
+            ],
+          ),
         ),
       ),
     );

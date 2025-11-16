@@ -3,10 +3,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../providers/providers.dart';
 import '../services/export_service.dart';
 import '../l10n/app_localizations.dart';
+import '../widgets/add_monthly_income_dialog.dart';
 import 'income_screen.dart';
 import 'wealth_screen.dart';
 import 'statistics_screen.dart';
-import 'add_edit_entry_screen.dart';
 import 'add_edit_wealth_screen.dart';
 import 'settings_screen.dart';
 
@@ -156,11 +156,11 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           : FloatingActionButton.extended(
               onPressed: () {
                 if (_selectedIndex == 0) {
-                  // Add income entry
-                  Navigator.of(context).push(
-                    MaterialPageRoute(
-                      builder: (context) => const AddEditEntryScreen(),
-                    ),
+                  // Add income to monthly category
+                  showModalBottomSheet(
+                    context: context,
+                    isScrollControlled: true,
+                    builder: (context) => const AddMonthlyIncomeDialog(),
                   );
                 } else {
                   // Add wealth asset

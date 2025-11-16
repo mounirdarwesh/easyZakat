@@ -37,39 +37,35 @@ class EntryCard extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // Header: Date and Type
+              // Header: Month Name
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Text(
-                    dateFormat.format(entry.dateReceived),
-                    style: theme.textTheme.titleMedium?.copyWith(
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                    decoration: BoxDecoration(
-                      color: theme.colorScheme.primaryContainer,
-                      borderRadius: BorderRadius.circular(8),
-                    ),
-                    child: Text(
-                      entry.type.label,
-                      style: TextStyle(
-                        color: theme.colorScheme.onPrimaryContainer,
-                        fontSize: 12,
-                        fontWeight: FontWeight.w500,
+                  Row(
+                    children: [
+                      Icon(
+                        Icons.calendar_month,
+                        size: 20,
+                        color: theme.colorScheme.primary,
                       ),
-                    ),
+                      const SizedBox(width: 8),
+                      Text(
+                        entry.monthName,
+                        style: theme.textTheme.titleLarge?.copyWith(
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                    ],
                   ),
+                  StatusBadge(status: status),
                 ],
               ),
               const SizedBox(height: 12),
 
-              // Amount
+              // Balance
               Text(
-                '${entry.currency.symbol}${entry.amount.toStringAsFixed(2)}',
-                style: theme.textTheme.headlineSmall?.copyWith(
+                '${entry.currency.symbol}${entry.currentBalance.toStringAsFixed(2)}',
+                style: theme.textTheme.headlineMedium?.copyWith(
                   fontWeight: FontWeight.bold,
                   fontFamily: 'monospace',
                 ),
@@ -98,13 +94,27 @@ class EntryCard extends StatelessWidget {
                   ),
                 ],
               ),
+              const SizedBox(height: 4),
+
+              // Last Updated
+              Row(
+                children: [
+                  Icon(Icons.update, size: 14, color: theme.colorScheme.onSurface.withValues(alpha: 0.5)),
+                  const SizedBox(width: 4),
+                  Text(
+                    'Last: ${dateFormat.format(entry.lastUpdated)}',
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: theme.colorScheme.onSurface.withValues(alpha: 0.6),
+                    ),
+                  ),
+                ],
+              ),
               const SizedBox(height: 12),
 
-              // Status and Actions
+              // Actions
               Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                mainAxisAlignment: MainAxisAlignment.end,
                 children: [
-                  StatusBadge(status: status),
                   if (status != EntryStatus.paid && onMarkPaid != null)
                     TextButton.icon(
                       onPressed: onMarkPaid,

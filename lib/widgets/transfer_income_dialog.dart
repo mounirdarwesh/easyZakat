@@ -106,7 +106,7 @@ class _TransferIncomeDialogState extends State<TransferIncomeDialog> {
                     ),
                     const SizedBox(height: 4),
                     Text(
-                      widget.incomeEntry.type.label,
+                      widget.incomeEntry.monthName,
                       style: theme.textTheme.bodyMedium?.copyWith(
                         color: theme.colorScheme.onSurface.withValues(alpha: 0.7),
                       ),
@@ -114,7 +114,7 @@ class _TransferIncomeDialogState extends State<TransferIncomeDialog> {
                   ],
                 ),
                 Text(
-                  currencyFormat.format(widget.incomeEntry.amount),
+                  currencyFormat.format(widget.incomeEntry.currentBalance),
                   style: theme.textTheme.titleLarge?.copyWith(
                     fontWeight: FontWeight.bold,
                     color: theme.colorScheme.primary,
