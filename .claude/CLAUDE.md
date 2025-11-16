@@ -1,3 +1,7 @@
+# Project Instructions
+
+- when build something run flutter analyze
+
 # Zakat Tracker Flutter Application
 
 ## Overview
