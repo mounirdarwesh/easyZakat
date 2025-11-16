@@ -11,16 +11,18 @@ import '../data/models/enums.dart';
 class ExportService {
   static final _dateFormat = DateFormat('yyyy-MM-dd');
 
-  /// Export entries to CSV file and share
+  /// Export monthly income categories to CSV file and share
   static Future<void> exportToCSV(List<IncomeEntry> entries) async {
     // Create CSV data
     final List<List<dynamic>> rows = [
       // Header row
       [
-        'Date Received',
-        'Type',
-        'Amount',
+        'Month',
+        'Month Number',
+        'Current Balance',
         'Currency',
+        'Date First Received',
+        'Last Updated',
         'Hawl Date',
         'Zakat Amount (2.5%)',
         'Status',
@@ -33,10 +35,12 @@ class ExportService {
     final now = DateTime.now();
     for (final entry in entries) {
       rows.add([
-        _dateFormat.format(entry.dateReceived),
-        entry.type.label,
-        entry.amount.toStringAsFixed(2),
+        entry.monthName,
+        entry.monthNumber.toString(),
+        entry.currentBalance.toStringAsFixed(2),
         entry.currency.code,
+        _dateFormat.format(entry.dateFirstReceived),
+        _dateFormat.format(entry.lastUpdated),
         _dateFormat.format(entry.hawlDate),
         entry.zakatAmount.toStringAsFixed(2),
         entry.getStatus(now).label,
@@ -51,15 +55,15 @@ class ExportService {
     // Save to temporary file
     final directory = await getTemporaryDirectory();
     final timestamp = DateFormat('yyyy-MM-dd_HH-mm-ss').format(DateTime.now());
-    final path = '${directory.path}/zakat_tracker_$timestamp.csv';
+    final path = '${directory.path}/monthly_income_tracker_$timestamp.csv';
     final file = File(path);
     await file.writeAsString(csvString);
 
     // Share the file
     await Share.shareXFiles(
       [XFile(path)],
-      subject: 'Zakat Tracker Export - $timestamp',
-      text: 'Exported ${entries.length} income entries',
+      subject: 'Monthly Income Tracker Export - $timestamp',
+      text: 'Exported ${entries.length} monthly income categories',
     );
   }
 

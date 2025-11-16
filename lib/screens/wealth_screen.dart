@@ -78,7 +78,7 @@ class _WealthScreenState extends ConsumerState<WealthScreen> {
         decoration: BoxDecoration(
           color: isActive
               ? color.withValues(alpha: 0.15)
-              : Theme.of(context).colorScheme.surfaceContainerHighest,
+              : Theme.of(context).colorScheme.surfaceContainerHigh,
           borderRadius: BorderRadius.circular(24),
           border: Border.all(
             color: isActive ? color : color.withValues(alpha: 0.2),
