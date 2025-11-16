@@ -77,11 +77,11 @@ class _WealthScreenState extends ConsumerState<WealthScreen> {
         margin: const EdgeInsets.only(right: 10),
         decoration: BoxDecoration(
           color: isActive
-              ? color.withValues(alpha: 0.15)
-              : color.withValues(alpha: 0.08),
+              ? color.withValues(alpha: 0.2)
+              : color.withValues(alpha: 0.12),
           borderRadius: BorderRadius.circular(24),
           border: Border.all(
-            color: isActive ? color : color.withValues(alpha: 0.3),
+            color: isActive ? color : color.withValues(alpha: 0.5),
             width: isActive ? 1.5 : 1,
           ),
         ),
@@ -92,7 +92,7 @@ class _WealthScreenState extends ConsumerState<WealthScreen> {
             Container(
               padding: const EdgeInsets.all(6),
               decoration: BoxDecoration(
-                color: color.withValues(alpha: 0.1),
+                color: color.withValues(alpha: 0.15),
                 shape: BoxShape.circle,
               ),
               child: Icon(
