@@ -363,4 +363,59 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get arabic => 'Arabic';
+
+  @override
+  String get january => 'January';
+
+  @override
+  String get february => 'February';
+
+  @override
+  String get march => 'March';
+
+  @override
+  String get april => 'April';
+
+  @override
+  String get may => 'May';
+
+  @override
+  String get june => 'June';
+
+  @override
+  String get july => 'July';
+
+  @override
+  String get august => 'August';
+
+  @override
+  String get september => 'September';
+
+  @override
+  String get october => 'October';
+
+  @override
+  String get november => 'November';
+
+  @override
+  String get december => 'December';
+
+  @override
+  String get addMonthlyIncome => 'Add Monthly Income';
+
+  @override
+  String get selectMonth => 'Select Month';
+
+  @override
+  String get incomeHistory => 'Income History';
+
+  @override
+  String get totalBalance => 'Total Balance';
+
+  @override
+  String get monthlyIncomeExplainer =>
+      'Track savings from your monthly income. Each month accumulates over years.';
+
+  @override
+  String get deposit => 'Deposit';
 }

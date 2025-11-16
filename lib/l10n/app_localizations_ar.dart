@@ -361,4 +361,59 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get arabic => 'العربية';
+
+  @override
+  String get january => 'يناير';
+
+  @override
+  String get february => 'فبراير';
+
+  @override
+  String get march => 'مارس';
+
+  @override
+  String get april => 'أبريل';
+
+  @override
+  String get may => 'مايو';
+
+  @override
+  String get june => 'يونيو';
+
+  @override
+  String get july => 'يوليو';
+
+  @override
+  String get august => 'أغسطس';
+
+  @override
+  String get september => 'سبتمبر';
+
+  @override
+  String get october => 'أكتوبر';
+
+  @override
+  String get november => 'نوفمبر';
+
+  @override
+  String get december => 'ديسمبر';
+
+  @override
+  String get addMonthlyIncome => 'إضافة دخل شهري';
+
+  @override
+  String get selectMonth => 'اختر الشهر';
+
+  @override
+  String get incomeHistory => 'سجل الدخل';
+
+  @override
+  String get totalBalance => 'الرصيد الإجمالي';
+
+  @override
+  String get monthlyIncomeExplainer =>
+      'تتبع المدخرات من دخلك الشهري. كل شهر يتراكم عبر السنوات.';
+
+  @override
+  String get deposit => 'إيداع';
 }

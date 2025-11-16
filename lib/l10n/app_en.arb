@@ -154,5 +154,25 @@
   "language": "Language",
   "selectLanguage": "Select Language",
   "english": "English",
-  "arabic": "Arabic"
+  "arabic": "Arabic",
+
+  "january": "January",
+  "february": "February",
+  "march": "March",
+  "april": "April",
+  "may": "May",
+  "june": "June",
+  "july": "July",
+  "august": "August",
+  "september": "September",
+  "october": "October",
+  "november": "November",
+  "december": "December",
+
+  "addMonthlyIncome": "Add Monthly Income",
+  "selectMonth": "Select Month",
+  "incomeHistory": "Income History",
+  "totalBalance": "Total Balance",
+  "monthlyIncomeExplainer": "Track savings from your monthly income. Each month accumulates over years.",
+  "deposit": "Deposit"
 }

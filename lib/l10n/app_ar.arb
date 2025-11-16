@@ -136,5 +136,25 @@
   "language": "اللغة",
   "selectLanguage": "اختر اللغة",
   "english": "English",
-  "arabic": "العربية"
+  "arabic": "العربية",
+
+  "january": "يناير",
+  "february": "فبراير",
+  "march": "مارس",
+  "april": "أبريل",
+  "may": "مايو",
+  "june": "يونيو",
+  "july": "يوليو",
+  "august": "أغسطس",
+  "september": "سبتمبر",
+  "october": "أكتوبر",
+  "november": "نوفمبر",
+  "december": "ديسمبر",
+
+  "addMonthlyIncome": "إضافة دخل شهري",
+  "selectMonth": "اختر الشهر",
+  "incomeHistory": "سجل الدخل",
+  "totalBalance": "الرصيد الإجمالي",
+  "monthlyIncomeExplainer": "تتبع المدخرات من دخلك الشهري. كل شهر يتراكم عبر السنوات.",
+  "deposit": "إيداع"
 }
