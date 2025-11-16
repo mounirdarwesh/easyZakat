@@ -86,10 +86,12 @@ class StatisticsScreen extends ConsumerWidget {
             SliverToBoxAdapter(
               child: SizedBox(
                 height: 50,
-                child: ListView(
-                  scrollDirection: Axis.horizontal,
-                  padding: const EdgeInsets.symmetric(horizontal: 16),
-                  children: [
+                child: GestureDetector(
+                  onHorizontalDragStart: (_) {},
+                  child: ListView(
+                    scrollDirection: Axis.horizontal,
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    children: [
                     _buildCompactPill(
                       context: context,
                       label: l10n.dueNow,
@@ -112,6 +114,7 @@ class StatisticsScreen extends ConsumerWidget {
                       color: const Color(0xFF6B7280),
                     ),
                   ],
+                  ),
                 ),
               ),
             ),

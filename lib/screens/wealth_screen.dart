@@ -642,10 +642,12 @@ class _FilterPillsDelegate extends SliverPersistentHeaderDelegate {
         data: (summary) => Container(
           height: 50,
           margin: const EdgeInsets.symmetric(vertical: 8),
-          child: ListView(
-            scrollDirection: Axis.horizontal,
-            padding: const EdgeInsets.symmetric(horizontal: 16),
-            children: [
+          child: GestureDetector(
+            onHorizontalDragStart: (_) {},
+            child: ListView(
+              scrollDirection: Axis.horizontal,
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              children: [
               buildPill(
                 label: l10n.all,
                 value: summary['totalEntries'].toString(),
@@ -687,6 +689,7 @@ class _FilterPillsDelegate extends SliverPersistentHeaderDelegate {
                 summary: summary,
               ),
             ],
+            ),
           ),
         ),
         loading: () => const SizedBox(height: 66),
