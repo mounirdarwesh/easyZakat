@@ -14,6 +14,11 @@ final balanceCalculatorProvider = Provider<BalanceCalculatorService>((ref) {
 final netWorthSnapshotsProvider =
     FutureProvider.family<List<NetWorthSnapshot>, String>((ref, timeRange) async {
   final calculator = ref.watch(balanceCalculatorProvider);
+
+  // Watch entry providers to trigger rebuild when data changes
+  ref.watch(entriesNotifierProvider);
+  ref.watch(wealthNotifierProvider);
+
   final now = DateTime.now();
 
   // Determine start date based on time range
@@ -31,6 +36,11 @@ final netWorthSnapshotsProvider =
 /// Provider for current net worth (today's snapshot)
 final currentNetWorthProvider = FutureProvider<NetWorthSnapshot>((ref) async {
   final calculator = ref.watch(balanceCalculatorProvider);
+
+  // Watch entry providers to trigger rebuild when data changes
+  ref.watch(entriesNotifierProvider);
+  ref.watch(wealthNotifierProvider);
+
   final now = DateTime.now();
 
   final incomeBalance = await calculator.calculateIncomeBalanceAt(now);
