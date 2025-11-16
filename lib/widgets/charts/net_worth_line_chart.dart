@@ -133,7 +133,7 @@ class _NetWorthLineChartState extends ConsumerState<NetWorthLineChart> {
         gridData: FlGridData(
           show: true,
           drawVerticalLine: false,
-          horizontalInterval: (maxY - minY) / 5,
+          horizontalInterval: yRange > 0 ? yRange / 5 : 2.0,
           getDrawingHorizontalLine: (value) {
             return FlLine(
               color: theme.colorScheme.outline.withValues(alpha: 0.2),
