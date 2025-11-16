@@ -163,7 +163,7 @@ class _NetWorthLineChartState extends ConsumerState<NetWorthLineChart> {
           bottomTitles: AxisTitles(
             sideTitles: SideTitles(
               showTitles: true,
-              reservedSize: 30,
+              reservedSize: 45,
               getTitlesWidget: (value, meta) {
                 final index = value.toInt();
                 if (index < 0 || index >= snapshots.length) {
