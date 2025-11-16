@@ -1,11 +1,14 @@
 import 'enums.dart';
 
-/// Represents a single income entry with its zakat calculation
+/// Represents a monthly income category with its zakat calculation
+/// Each month (January-December) is a separate category with accumulating balance
 class IncomeEntry {
   final String id;
-  final DateTime dateReceived;
-  final EntryType type;
-  final double amount;
+  final int monthNumber; // 1-12 (January = 1, December = 12)
+  final String monthName; // "January", "February", etc.
+  final double currentBalance; // Accumulating total from all deposits
+  final DateTime dateFirstReceived; // When first deposit was made
+  final DateTime lastUpdated; // Last time balance was updated
   final Currency currency;
   final DateTime hawlDate;
   final double zakatAmount;
@@ -14,9 +17,11 @@ class IncomeEntry {
 
   const IncomeEntry({
     required this.id,
-    required this.dateReceived,
-    required this.type,
-    required this.amount,
+    required this.monthNumber,
+    required this.monthName,
+    required this.currentBalance,
+    required this.dateFirstReceived,
+    required this.lastUpdated,
     required this.currency,
     required this.hawlDate,
     required this.zakatAmount,
@@ -44,9 +49,11 @@ class IncomeEntry {
   /// Copy with method for immutability
   IncomeEntry copyWith({
     String? id,
-    DateTime? dateReceived,
-    EntryType? type,
-    double? amount,
+    int? monthNumber,
+    String? monthName,
+    double? currentBalance,
+    DateTime? dateFirstReceived,
+    DateTime? lastUpdated,
     Currency? currency,
     DateTime? hawlDate,
     double? zakatAmount,
@@ -55,9 +62,11 @@ class IncomeEntry {
   }) {
     return IncomeEntry(
       id: id ?? this.id,
-      dateReceived: dateReceived ?? this.dateReceived,
-      type: type ?? this.type,
-      amount: amount ?? this.amount,
+      monthNumber: monthNumber ?? this.monthNumber,
+      monthName: monthName ?? this.monthName,
+      currentBalance: currentBalance ?? this.currentBalance,
+      dateFirstReceived: dateFirstReceived ?? this.dateFirstReceived,
+      lastUpdated: lastUpdated ?? this.lastUpdated,
       currency: currency ?? this.currency,
       hawlDate: hawlDate ?? this.hawlDate,
       zakatAmount: zakatAmount ?? this.zakatAmount,
@@ -70,9 +79,11 @@ class IncomeEntry {
   Map<String, dynamic> toMap() {
     return {
       'id': id,
-      'date_received': dateReceived.toIso8601String(),
-      'type': type.name,
-      'amount': amount,
+      'month_number': monthNumber,
+      'month_name': monthName,
+      'current_balance': currentBalance,
+      'date_first_received': dateFirstReceived.toIso8601String(),
+      'last_updated': lastUpdated.toIso8601String(),
       'currency': currency.code,
       'hawl_date': hawlDate.toIso8601String(),
       'zakat_amount': zakatAmount,
@@ -85,9 +96,11 @@ class IncomeEntry {
   factory IncomeEntry.fromMap(Map<String, dynamic> map) {
     return IncomeEntry(
       id: map['id'] as String,
-      dateReceived: DateTime.parse(map['date_received'] as String),
-      type: EntryType.values.firstWhere((e) => e.name == map['type']),
-      amount: (map['amount'] as num).toDouble(),
+      monthNumber: map['month_number'] as int,
+      monthName: map['month_name'] as String,
+      currentBalance: (map['current_balance'] as num).toDouble(),
+      dateFirstReceived: DateTime.parse(map['date_first_received'] as String),
+      lastUpdated: DateTime.parse(map['last_updated'] as String),
       currency: Currency.values.firstWhere((c) => c.code == map['currency']),
       hawlDate: DateTime.parse(map['hawl_date'] as String),
       zakatAmount: (map['zakat_amount'] as num).toDouble(),
@@ -98,7 +111,7 @@ class IncomeEntry {
 
   @override
   String toString() {
-    return 'IncomeEntry(id: $id, date: $dateReceived, type: $type, amount: $amount $currency)';
+    return 'IncomeEntry(id: $id, month: $monthName, balance: $currentBalance $currency)';
   }
 
   @override
