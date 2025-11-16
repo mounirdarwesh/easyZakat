@@ -156,5 +156,13 @@
   "incomeHistory": "سجل الدخل",
   "totalBalance": "الرصيد الإجمالي",
   "monthlyIncomeExplainer": "تتبع المدخرات من دخلك الشهري. كل شهر يتراكم عبر السنوات.",
-  "deposit": "إيداع"
+  "deposit": "إيداع",
+
+  "netWorthTimeline": "الخط الزمني للثروة الصافية",
+  "totalMoneyDevelopment": "تطور إجمالي المال",
+  "last3Months": "آخر 3 أشهر",
+  "last6Months": "آخر 6 أشهر",
+  "lastYear": "السنة الماضية",
+  "allTime": "كل الوقت",
+  "noDataAvailable": "لا توجد بيانات متاحة"
 }

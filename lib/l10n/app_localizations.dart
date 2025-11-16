@@ -889,6 +889,48 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Deposit'**
   String get deposit;
+
+  /// No description provided for @netWorthTimeline.
+  ///
+  /// In en, this message translates to:
+  /// **'Net Worth Timeline'**
+  String get netWorthTimeline;
+
+  /// No description provided for @totalMoneyDevelopment.
+  ///
+  /// In en, this message translates to:
+  /// **'Total Money Development'**
+  String get totalMoneyDevelopment;
+
+  /// No description provided for @last3Months.
+  ///
+  /// In en, this message translates to:
+  /// **'Last 3 Months'**
+  String get last3Months;
+
+  /// No description provided for @last6Months.
+  ///
+  /// In en, this message translates to:
+  /// **'Last 6 Months'**
+  String get last6Months;
+
+  /// No description provided for @lastYear.
+  ///
+  /// In en, this message translates to:
+  /// **'Last Year'**
+  String get lastYear;
+
+  /// No description provided for @allTime.
+  ///
+  /// In en, this message translates to:
+  /// **'All Time'**
+  String get allTime;
+
+  /// No description provided for @noDataAvailable.
+  ///
+  /// In en, this message translates to:
+  /// **'No data available'**
+  String get noDataAvailable;
 }
 
 class _AppLocalizationsDelegate

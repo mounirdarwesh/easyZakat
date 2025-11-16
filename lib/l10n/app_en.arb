@@ -174,5 +174,13 @@
   "incomeHistory": "Income History",
   "totalBalance": "Total Balance",
   "monthlyIncomeExplainer": "Track savings from your monthly income. Each month accumulates over years.",
-  "deposit": "Deposit"
+  "deposit": "Deposit",
+
+  "netWorthTimeline": "Net Worth Timeline",
+  "totalMoneyDevelopment": "Total Money Development",
+  "last3Months": "Last 3 Months",
+  "last6Months": "Last 6 Months",
+  "lastYear": "Last Year",
+  "allTime": "All Time",
+  "noDataAvailable": "No data available"
 }

@@ -418,4 +418,25 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get deposit => 'Deposit';
+
+  @override
+  String get netWorthTimeline => 'Net Worth Timeline';
+
+  @override
+  String get totalMoneyDevelopment => 'Total Money Development';
+
+  @override
+  String get last3Months => 'Last 3 Months';
+
+  @override
+  String get last6Months => 'Last 6 Months';
+
+  @override
+  String get lastYear => 'Last Year';
+
+  @override
+  String get allTime => 'All Time';
+
+  @override
+  String get noDataAvailable => 'No data available';
 }

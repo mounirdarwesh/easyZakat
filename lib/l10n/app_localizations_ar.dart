@@ -416,4 +416,25 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get deposit => 'إيداع';
+
+  @override
+  String get netWorthTimeline => 'الخط الزمني للثروة الصافية';
+
+  @override
+  String get totalMoneyDevelopment => 'تطور إجمالي المال';
+
+  @override
+  String get last3Months => 'آخر 3 أشهر';
+
+  @override
+  String get last6Months => 'آخر 6 أشهر';
+
+  @override
+  String get lastYear => 'السنة الماضية';
+
+  @override
+  String get allTime => 'كل الوقت';
+
+  @override
+  String get noDataAvailable => 'لا توجد بيانات متاحة';
 }
