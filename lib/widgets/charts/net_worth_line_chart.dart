@@ -53,29 +53,32 @@ class _NetWorthLineChartState extends ConsumerState<NetWorthLineChart> {
             const SizedBox(height: 16),
 
             // Time range filter buttons
-            SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
-              child: Row(
-                children: timeRangeLabels.entries.map((entry) {
-                  final isSelected = _selectedTimeRange == entry.key;
-                  return Padding(
-                    padding: const EdgeInsets.only(right: 8),
-                    child: FilterChip(
-                      label: Text(entry.value),
-                      selected: isSelected,
-                      onSelected: (selected) {
-                        if (selected) {
-                          setState(() {
-                            _selectedTimeRange = entry.key;
-                          });
-                        }
-                      },
-                      backgroundColor: theme.colorScheme.surface,
-                      selectedColor: theme.colorScheme.primaryContainer,
-                      checkmarkColor: theme.colorScheme.onPrimaryContainer,
-                    ),
-                  );
-                }).toList(),
+            GestureDetector(
+              onHorizontalDragStart: (_) {},
+              child: SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                child: Row(
+                  children: timeRangeLabels.entries.map((entry) {
+                    final isSelected = _selectedTimeRange == entry.key;
+                    return Padding(
+                      padding: const EdgeInsets.only(right: 8),
+                      child: FilterChip(
+                        label: Text(entry.value),
+                        selected: isSelected,
+                        onSelected: (selected) {
+                          if (selected) {
+                            setState(() {
+                              _selectedTimeRange = entry.key;
+                            });
+                          }
+                        },
+                        backgroundColor: theme.colorScheme.surface,
+                        selectedColor: theme.colorScheme.primaryContainer,
+                        checkmarkColor: theme.colorScheme.onPrimaryContainer,
+                      ),
+                    );
+                  }).toList(),
+                ),
               ),
             ),
             const SizedBox(height: 24),
