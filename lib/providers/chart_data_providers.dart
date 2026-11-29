@@ -41,14 +41,5 @@ final currentNetWorthProvider = FutureProvider<NetWorthSnapshot>((ref) async {
   ref.watch(entriesNotifierProvider);
   ref.watch(wealthNotifierProvider);
 
-  final now = DateTime.now();
-
-  final incomeBalance = await calculator.calculateIncomeBalanceAt(now);
-  final wealthBalance = await calculator.calculateWealthBalanceAt(now);
-
-  return NetWorthSnapshot(
-    date: now,
-    incomeBalance: incomeBalance,
-    wealthBalance: wealthBalance,
-  );
+  return calculator.snapshotAt(DateTime.now());
 });
