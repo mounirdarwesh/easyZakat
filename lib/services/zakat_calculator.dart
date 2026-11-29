@@ -1,4 +1,5 @@
 import '../data/models/enums.dart';
+import '../data/models/zakat_cycle.dart';
 
 /// Service for zakat calculations
 class ZakatCalculator {
@@ -55,26 +56,46 @@ class ZakatCalculator {
 
   /// Zakat status of one entry.
   ///
-  /// [hawlDate] is the next anniversary that has not been paid for and
-  /// [paidAt] is when the previous one was paid, so an entry counts as paid
-  /// only until its next hawl comes into the reminder window.
+  /// [cycles] are the hawls that have already passed and [hawlDate] is the
+  /// next anniversary. First match wins:
+  /// 1. an unsettled cycle with payments: partially paid
+  /// 2. an unsettled cycle: due
+  /// 3. next hawl inside the reminder window: due soon
+  /// 4. a settled cycle exists: paid
+  /// 5. otherwise: not due
   static EntryStatus calculateStatus({
     required DateTime hawlDate,
-    required DateTime? paidAt,
+    required List<ZakatCycle> cycles,
     required double balance,
     required DateTime now,
     int reminderDays = defaultReminderDays,
   }) {
-    // Nothing is held, so nothing can become due.
-    if (balance <= 0) {
-      return paidAt != null ? EntryStatus.paid : EntryStatus.notDue;
+    var hasOpen = false;
+    var hasClosed = false;
+    var paidTowardsOpen = false;
+    for (final cycle in cycles) {
+      if (cycle.isOpen) {
+        hasOpen = true;
+        if (cycle.totalPaid > 0) paidTowardsOpen = true;
+      } else {
+        hasClosed = true;
+      }
     }
 
-    final days = daysUntilHawl(hawlDate, now);
-    if (days <= 0) return EntryStatus.due;
-    if (days <= reminderDays) return EntryStatus.soon;
-    if (paidAt != null) return EntryStatus.paid;
-    return EntryStatus.notDue;
+    // Zakat of a past hawl stays owed even if the money is gone since
+    if (hasOpen) {
+      return paidTowardsOpen ? EntryStatus.partiallyPaid : EntryStatus.due;
+    }
+
+    // Nothing is held, so nothing new can become due
+    if (balance > 0) {
+      final days = daysUntilHawl(hawlDate, now);
+      // A hawl that has passed without a cycle yet is due as well
+      if (days <= 0) return EntryStatus.due;
+      if (days <= reminderDays) return EntryStatus.soon;
+    }
+
+    return hasClosed ? EntryStatus.paid : EntryStatus.notDue;
   }
 
   /// Check if amount reaches nisab (not implemented - requires gold price)

@@ -1,8 +1,10 @@
 import 'enums.dart';
+import 'zakat_cycle.dart';
 import 'zakat_summary.dart';
 
 /// Represents a wealth asset with its zakat calculation
 class WealthEntry with ZakatTrackable {
+  @override
   final String id;
   final String name;
   final WealthType type;
@@ -15,9 +17,14 @@ class WealthEntry with ZakatTrackable {
   @override
   final double zakatAmount;
   final DateTime lastUpdated;
-  @override
+  /// No longer used for status; payments live in [cycles]
   final DateTime? paidAt;
   final String? notes;
+
+  /// Zakat cycles of past hawls, oldest first. Filled in by the repository,
+  /// not stored in this entry's table row.
+  @override
+  final List<ZakatCycle> cycles;
 
   const WealthEntry({
     required this.id,
@@ -31,6 +38,7 @@ class WealthEntry with ZakatTrackable {
     required this.lastUpdated,
     this.paidAt,
     this.notes,
+    this.cycles = const [],
   });
 
   /// Copy with method for immutability
@@ -47,6 +55,7 @@ class WealthEntry with ZakatTrackable {
     DateTime? paidAt,
     bool clearPaidAt = false,
     String? notes,
+    List<ZakatCycle>? cycles,
   }) {
     return WealthEntry(
       id: id ?? this.id,
@@ -60,6 +69,7 @@ class WealthEntry with ZakatTrackable {
       lastUpdated: lastUpdated ?? this.lastUpdated,
       paidAt: clearPaidAt ? null : (paidAt ?? this.paidAt),
       notes: notes ?? this.notes,
+      cycles: cycles ?? this.cycles,
     );
   }
 

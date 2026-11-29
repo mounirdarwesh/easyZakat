@@ -16,6 +16,7 @@ enum EntryStatus {
   due('Due', 'Zakat is due now'),
   soon('Due Soon', 'Due within 30 days'),
   notDue('Not Due', 'Hawl not yet complete'),
+  partiallyPaid('Partially Paid', 'Part of the zakat has been paid'),
   paid('Paid', 'Zakat has been paid');
 
   final String label;
