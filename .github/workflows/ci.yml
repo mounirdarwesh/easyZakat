@@ -91,7 +91,9 @@ jobs:
     name: Build Windows app
     needs: test
     if: github.event_name != 'pull_request'
-    runs-on: windows-latest
+    # windows-latest ships Visual Studio 2026, which Flutter 3.38 does not
+    # detect. Go back to windows-latest once FLUTTER_VERSION supports it.
+    runs-on: windows-2022
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
