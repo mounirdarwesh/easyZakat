@@ -6,6 +6,7 @@ import '../database/database_helper.dart';
 import '../models/enums.dart';
 import '../models/income_entry.dart';
 import '../models/income_history.dart';
+import '../models/zakat_cycle.dart';
 import '../models/zakat_summary.dart';
 
 /// Repository for managing monthly income categories and their deposits
@@ -22,14 +23,25 @@ class EntriesRepository {
     'July', 'August', 'September', 'October', 'November', 'December'
   ];
 
-  /// Get all entries
+  /// Get all entries, each with its zakat cycles
   Future<List<IncomeEntry>> getAllEntries() async {
-    return await _db.getAllEntries();
+    final entries = await _db.getAllEntries();
+    final cycles = <String, List<ZakatCycle>>{};
+    for (final cycle in await _db.getCycles(ZakatOwnerType.income)) {
+      (cycles[cycle.ownerId] ??= []).add(cycle);
+    }
+    return [
+      for (final entry in entries) entry.copyWith(cycles: cycles[entry.id] ?? const []),
+    ];
   }
 
-  /// Get single entry by ID
+  /// Get single entry by ID, with its zakat cycles
   Future<IncomeEntry?> getEntry(String id, {DatabaseExecutor? txn}) async {
-    return await _db.getEntry(id, txn: txn);
+    final entry = await _db.getEntry(id, txn: txn);
+    if (entry == null) return null;
+    return entry.copyWith(
+      cycles: await _db.getCyclesOf(ZakatOwnerType.income, id, txn: txn),
+    );
   }
 
   /// Get entries filtered by status
@@ -128,35 +140,16 @@ class EntriesRepository {
     await _db.updateEntry(entry);
   }
 
-  /// Delete entry. Its deposit history is deleted with it.
+  /// Delete entry. Its deposit history and zakat cycles are deleted with it.
   Future<void> deleteEntry(String id) async {
     await _db.deleteEntry(id);
-  }
-
-  /// Mark the current hawl as paid and move on to the next one.
-  ///
-  /// The next hawl date is the previous hawl date plus [hawlDays], not the
-  /// payment date: paying late does not move the anniversary. An entry that
-  /// is more than one hawl behind therefore stays due until each is paid.
-  Future<void> markAsPaid(String id, int hawlDays, {DatabaseExecutor? txn}) async {
-    final entry = await getEntry(id, txn: txn);
-    if (entry == null) return;
-
-    final updated = entry.copyWith(
-      paidAt: DateTime.now(),
-      hawlDate: ZakatCalculator.nextHawlDate(entry.hawlDate, hawlDays),
-    );
-
-    await _db.updateEntry(updated, txn: txn);
   }
 
   /// Take the whole balance out of a category because it was moved to a
   /// wealth asset. Returns the amount taken out.
   ///
   /// The balance goes to zero and a negative history record keeps the net
-  /// worth history correct. zakat_amount is left as it is so the amount paid
-  /// for this hawl still counts in the paid totals; the next deposit
-  /// recalculates it.
+  /// worth history correct. Zakat already owed for passed hawls stays owed.
   Future<double> transferOut(
     String id, {
     String? notes,
@@ -172,7 +165,7 @@ class EntriesRepository {
 
     final now = DateTime.now();
     await _db.updateEntry(
-      entry.copyWith(currentBalance: 0, lastUpdated: now),
+      entry.copyWith(currentBalance: 0, zakatAmount: 0, lastUpdated: now),
       txn: txn,
     );
     await _db.insertIncomeHistory(
