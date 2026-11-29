@@ -44,6 +44,8 @@ extension AppLocalizationsLabels on AppLocalizations {
         return dueSoon;
       case EntryStatus.notDue:
         return notDue;
+      case EntryStatus.partiallyPaid:
+        return partiallyPaid;
       case EntryStatus.paid:
         return paid;
     }

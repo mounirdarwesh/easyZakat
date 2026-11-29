@@ -1,9 +1,11 @@
 import 'enums.dart';
+import 'zakat_cycle.dart';
 import 'zakat_summary.dart';
 
 /// Represents a monthly income category with its zakat calculation
 /// Each month (January-December) is a separate category with accumulating balance
 class IncomeEntry with ZakatTrackable {
+  @override
   final String id;
   final int monthNumber; // 1-12 (January = 1, December = 12)
   final String monthName; // "January", "February", etc.
@@ -16,9 +18,14 @@ class IncomeEntry with ZakatTrackable {
   final DateTime hawlDate;
   @override
   final double zakatAmount;
-  @override
+  /// No longer used for status; payments live in [cycles]
   final DateTime? paidAt;
   final String? notes;
+
+  /// Zakat cycles of past hawls, oldest first. Filled in by the repository,
+  /// not stored in this entry's table row.
+  @override
+  final List<ZakatCycle> cycles;
 
   const IncomeEntry({
     required this.id,
@@ -32,6 +39,7 @@ class IncomeEntry with ZakatTrackable {
     required this.zakatAmount,
     this.paidAt,
     this.notes,
+    this.cycles = const [],
   });
 
   /// Copy with method for immutability
@@ -48,6 +56,7 @@ class IncomeEntry with ZakatTrackable {
     DateTime? paidAt,
     bool clearPaidAt = false,
     String? notes,
+    List<ZakatCycle>? cycles,
   }) {
     return IncomeEntry(
       id: id ?? this.id,
@@ -61,6 +70,7 @@ class IncomeEntry with ZakatTrackable {
       zakatAmount: zakatAmount ?? this.zakatAmount,
       paidAt: clearPaidAt ? null : (paidAt ?? this.paidAt),
       notes: notes ?? this.notes,
+      cycles: cycles ?? this.cycles,
     );
   }
 

@@ -3,7 +3,6 @@ import 'package:easyzakat/data/repositories/entries_repository.dart';
 import 'package:easyzakat/data/repositories/settings_repository.dart';
 import 'package:easyzakat/data/repositories/wealth_repository.dart';
 import 'package:easyzakat/services/balance_calculator_service.dart';
-import 'package:easyzakat/services/zakat_calculator.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'test_database.dart';
@@ -73,44 +72,6 @@ void main() {
       expect(await income.getIncomeHistory(first.id), hasLength(2));
     });
 
-    test('paying keeps the anniversary: next hawl = previous hawl + hawlDays', () async {
-      final entry = await income.addIncomeToMonth(
-        monthNumber: 1,
-        type: EntryType.salary,
-        amount: 1000,
-        currency: Currency.eur,
-        hawlDays: 354,
-        // long ago, so the payment made "now" is a late one
-        receivedDate: DateTime(2020, 1, 1),
-      );
-      final firstHawl = entry.hawlDate;
-
-      await income.markAsPaid(entry.id, 354);
-      final paid = (await income.getEntry(entry.id))!;
-
-      expect(paid.paidAt, isNotNull);
-      expect(paid.hawlDate, ZakatCalculator.nextHawlDate(firstHawl, 354));
-      // Years behind: one payment covers one hawl, the next is already due
-      expect(paid.getStatus(DateTime.now()), EntryStatus.due);
-    });
-
-    test('an entry paid for the coming hawl shows as paid', () async {
-      final entry = await income.addIncomeToMonth(
-        monthNumber: 1,
-        type: EntryType.salary,
-        amount: 1000,
-        currency: Currency.eur,
-        hawlDays: 354,
-        receivedDate: DateTime.now().subtract(const Duration(days: 354)),
-      );
-      expect(entry.getStatus(DateTime.now()), EntryStatus.due);
-
-      await income.markAsPaid(entry.id, 354);
-      final paid = (await income.getEntry(entry.id))!;
-
-      expect(paid.getStatus(DateTime.now()), EntryStatus.paid);
-    });
-
     test('deleting a category deletes its deposits', () async {
       final entry = await income.addIncomeToMonth(
         monthNumber: 5,
@@ -175,21 +136,6 @@ void main() {
       expect(await count('wealth_history'), 0);
     });
 
-    test('paying keeps the anniversary', () async {
-      final asset = await wealth.createEntry(
-        name: 'Gold',
-        type: WealthType.gold,
-        currentBalance: 5000,
-        currency: Currency.eur,
-        dateAcquired: DateTime(2020, 1, 1),
-        hawlDays: 354,
-      );
-
-      await wealth.markAsPaid(asset.id, 354);
-      final paid = (await wealth.getEntry(asset.id))!;
-
-      expect(paid.hawlDate, ZakatCalculator.nextHawlDate(asset.hawlDate, 354));
-    });
   });
 
   group('transfer to bank', () {
@@ -212,7 +158,6 @@ void main() {
       );
 
       await testDb.helper.transaction((txn) async {
-        await income.markAsPaid(entry.id, 354, txn: txn);
         final amount = await income.transferOut(entry.id, notes: 'moved', txn: txn);
         await wealth.deposit(id: bank.id, amount: amount, notes: 'moved', txn: txn);
       });
@@ -221,9 +166,9 @@ void main() {
       final account = (await wealth.getEntry(bank.id))!;
 
       expect(category.currentBalance, 0);
-      expect(category.getStatus(DateTime.now()), EntryStatus.paid);
-      // The zakat paid for this hawl still counts in the totals
-      expect(category.zakatAmount, 25);
+      // Nothing is held any more, so nothing is estimated or becomes due
+      expect(category.zakatAmount, 0);
+      expect(category.getStatus(DateTime(2030, 1, 1)), EntryStatus.notDue);
       expect(account.currentBalance, 3000);
       expect(account.zakatAmount, 75);
 
@@ -244,7 +189,6 @@ void main() {
 
       await expectLater(
         testDb.helper.transaction((txn) async {
-          await income.markAsPaid(entry.id, 354, txn: txn);
           final amount = await income.transferOut(entry.id, txn: txn);
           await wealth.deposit(id: 'no-such-bank', amount: amount, txn: txn);
         }),
@@ -253,8 +197,7 @@ void main() {
 
       final category = (await income.getEntry(entry.id))!;
       expect(category.currentBalance, 1000);
-      expect(category.paidAt, isNull);
-      expect(category.hawlDate, entry.hawlDate);
+      expect(category.zakatAmount, 25);
       expect(await income.getIncomeHistory(entry.id), hasLength(1));
     });
 
@@ -268,7 +211,6 @@ void main() {
         receivedDate: DateTime(2024, 2, 1),
       );
       await testDb.helper.transaction((txn) async {
-        await income.markAsPaid(entry.id, 354, txn: txn);
         await income.transferOut(entry.id, txn: txn);
       });
 

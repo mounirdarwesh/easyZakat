@@ -101,6 +101,13 @@ class StatisticsScreen extends ConsumerWidget {
                     ),
                     _buildCompactPill(
                       context: context,
+                      label: l10n.partiallyPaid,
+                      value: combined.partiallyPaidCount.toString(),
+                      icon: Icons.hourglass_bottom_rounded,
+                      color: const Color(0xFFD97706),
+                    ),
+                    _buildCompactPill(
+                      context: context,
                       label: l10n.dueSoon,
                       value: combined.soonCount.toString(),
                       icon: Icons.schedule_rounded,

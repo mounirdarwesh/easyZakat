@@ -6,6 +6,7 @@ import '../database/database_helper.dart';
 import '../models/enums.dart';
 import '../models/wealth_entry.dart';
 import '../models/wealth_history.dart';
+import '../models/zakat_cycle.dart';
 import '../models/zakat_summary.dart';
 
 /// Repository for managing wealth entries and their history
@@ -15,14 +16,25 @@ class WealthRepository {
 
   WealthRepository(this._db);
 
-  /// Get all wealth entries
+  /// Get all wealth entries, each with its zakat cycles
   Future<List<WealthEntry>> getAllEntries() async {
-    return await _db.getAllWealthEntries();
+    final entries = await _db.getAllWealthEntries();
+    final cycles = <String, List<ZakatCycle>>{};
+    for (final cycle in await _db.getCycles(ZakatOwnerType.wealth)) {
+      (cycles[cycle.ownerId] ??= []).add(cycle);
+    }
+    return [
+      for (final entry in entries) entry.copyWith(cycles: cycles[entry.id] ?? const []),
+    ];
   }
 
-  /// Get single wealth entry by ID
+  /// Get single wealth entry by ID, with its zakat cycles
   Future<WealthEntry?> getEntry(String id, {DatabaseExecutor? txn}) async {
-    return await _db.getWealthEntry(id, txn: txn);
+    final entry = await _db.getWealthEntry(id, txn: txn);
+    if (entry == null) return null;
+    return entry.copyWith(
+      cycles: await _db.getCyclesOf(ZakatOwnerType.wealth, id, txn: txn),
+    );
   }
 
   /// Get entries filtered by status
@@ -139,26 +151,9 @@ class WealthRepository {
     );
   }
 
-  /// Delete entry. Its balance history is deleted with it.
+  /// Delete entry. Its balance history and zakat cycles are deleted with it.
   Future<void> deleteEntry(String id) async {
     await _db.deleteWealthEntry(id);
-  }
-
-  /// Mark the current hawl as paid and move on to the next one.
-  ///
-  /// The next hawl date is the previous hawl date plus [hawlDays], not the
-  /// payment date: paying late does not move the anniversary. An entry that
-  /// is more than one hawl behind therefore stays due until each is paid.
-  Future<void> markAsPaid(String id, int hawlDays) async {
-    final entry = await getEntry(id);
-    if (entry == null) return;
-
-    final updated = entry.copyWith(
-      paidAt: DateTime.now(),
-      hawlDate: ZakatCalculator.nextHawlDate(entry.hawlDate, hawlDays),
-    );
-
-    await _db.updateWealthEntry(updated);
   }
 
   /// Get balance history for an entry

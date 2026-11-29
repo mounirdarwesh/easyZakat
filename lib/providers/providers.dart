@@ -4,12 +4,14 @@ import '../data/database/database_helper.dart';
 import '../data/repositories/entries_repository.dart';
 import '../data/repositories/settings_repository.dart';
 import '../data/repositories/wealth_repository.dart';
+import '../data/repositories/zakat_cycles_repository.dart';
 import '../data/models/income_entry.dart';
 import '../data/models/income_history.dart';
 import '../data/models/wealth_entry.dart';
 import '../data/models/wealth_history.dart';
 import '../data/models/settings.dart';
 import '../data/models/enums.dart';
+import '../data/models/zakat_cycle.dart';
 import '../data/models/zakat_summary.dart';
 import '../services/zakat_calculator.dart';
 
@@ -32,6 +34,11 @@ final settingsRepositoryProvider = Provider<SettingsRepository>((ref) {
 final wealthRepositoryProvider = Provider<WealthRepository>((ref) {
   final db = ref.watch(databaseProvider);
   return WealthRepository(db);
+});
+
+final zakatCyclesRepositoryProvider = Provider<ZakatCyclesRepository>((ref) {
+  final db = ref.watch(databaseProvider);
+  return ZakatCyclesRepository(db);
 });
 
 // Settings provider
@@ -81,6 +88,13 @@ final incomeHistoryProvider = FutureProvider.family<List<IncomeHistory>, String>
   return await repository.getIncomeHistory(categoryId);
 });
 
+// Zakat payments of one income category or wealth asset, newest first
+final zakatPaymentsProvider =
+    FutureProvider.family<List<ZakatPayment>, (ZakatOwnerType, String)>((ref, owner) async {
+  final repository = ref.watch(zakatCyclesRepositoryProvider);
+  return await repository.getPayments(owner.$1, owner.$2);
+});
+
 // Notifier for managing entries actions
 class EntriesNotifier extends StateNotifier<AsyncValue<List<IncomeEntry>>> {
   final EntriesRepository _repository;
@@ -92,7 +106,11 @@ class EntriesNotifier extends StateNotifier<AsyncValue<List<IncomeEntry>>> {
 
   Future<void> _loadEntries() async {
     state = const AsyncValue.loading();
-    state = await AsyncValue.guard(() => _repository.getAllEntries());
+    state = await AsyncValue.guard(() async {
+      // Hawl dates that have been reached become zakat cycles first
+      await _ref.read(zakatCyclesRepositoryProvider).rollForward();
+      return _repository.getAllEntries();
+    });
   }
 
   /// Reload the list and everything derived from it
@@ -101,6 +119,7 @@ class EntriesNotifier extends StateNotifier<AsyncValue<List<IncomeEntry>>> {
     _ref.invalidate(summaryProvider);
     _ref.invalidate(combinedSummaryProvider);
     _ref.invalidate(incomeHistoryProvider);
+    _ref.invalidate(zakatPaymentsProvider);
   }
 
   Future<void> addIncomeToMonth({
@@ -134,19 +153,35 @@ class EntriesNotifier extends StateNotifier<AsyncValue<List<IncomeEntry>>> {
     await _refresh();
   }
 
-  Future<void> markAsPaid(String id, int hawlDays) async {
-    await _repository.markAsPaid(id, hawlDays);
+  /// Record a zakat payment for an income category
+  Future<ZakatPaymentResult> payZakat({
+    required String entryId,
+    required double amount,
+    String? notes,
+  }) async {
+    final result = await _ref.read(zakatCyclesRepositoryProvider).pay(
+          ownerType: ZakatOwnerType.income,
+          ownerId: entryId,
+          amount: amount,
+          notes: notes,
+        );
+    await _refresh();
+    return result;
+  }
+
+  /// Remove a zakat payment that was recorded by mistake
+  Future<void> deletePayment(String paymentId) async {
+    await _ref.read(zakatCyclesRepositoryProvider).deletePayment(paymentId);
     await _refresh();
   }
 
-  /// Mark the income as paid and move its balance into a bank account.
+  /// Move the balance of an income category into a bank account.
   ///
-  /// The money leaves the income category, so it is counted once. All three
-  /// writes happen together or not at all.
-  Future<void> markAsPaidWithTransfer({
+  /// The money leaves the category, so it is counted once. Both writes
+  /// happen together or not at all.
+  Future<void> transferToBank({
     required String entryId,
     required String bankAccountId,
-    required int hawlDays,
   }) async {
     final entry = await _repository.getEntry(entryId);
     if (entry == null) return;
@@ -157,7 +192,6 @@ class EntriesNotifier extends StateNotifier<AsyncValue<List<IncomeEntry>>> {
 
     final wealthRepository = _ref.read(wealthRepositoryProvider);
     await _ref.read(databaseProvider).transaction((txn) async {
-      await _repository.markAsPaid(entryId, hawlDays, txn: txn);
       final amount = await _repository.transferOut(entryId, notes: note, txn: txn);
       await wealthRepository.deposit(
         id: bankAccountId,
@@ -237,7 +271,11 @@ class WealthNotifier extends StateNotifier<AsyncValue<List<WealthEntry>>> {
 
   Future<void> _loadEntries() async {
     state = const AsyncValue.loading();
-    state = await AsyncValue.guard(() => _repository.getAllEntries());
+    state = await AsyncValue.guard(() async {
+      // Hawl dates that have been reached become zakat cycles first
+      await _ref.read(zakatCyclesRepositoryProvider).rollForward();
+      return _repository.getAllEntries();
+    });
   }
 
   /// Reload the list and everything derived from it
@@ -246,6 +284,7 @@ class WealthNotifier extends StateNotifier<AsyncValue<List<WealthEntry>>> {
     _ref.invalidate(wealthSummaryProvider);
     _ref.invalidate(combinedSummaryProvider);
     _ref.invalidate(wealthHistoryProvider);
+    _ref.invalidate(zakatPaymentsProvider);
   }
 
   Future<void> addEntry({
@@ -292,8 +331,25 @@ class WealthNotifier extends StateNotifier<AsyncValue<List<WealthEntry>>> {
     await reload();
   }
 
-  Future<void> markAsPaid(String id, int hawlDays) async {
-    await _repository.markAsPaid(id, hawlDays);
+  /// Record a zakat payment for a wealth asset
+  Future<ZakatPaymentResult> payZakat({
+    required String entryId,
+    required double amount,
+    String? notes,
+  }) async {
+    final result = await _ref.read(zakatCyclesRepositoryProvider).pay(
+          ownerType: ZakatOwnerType.wealth,
+          ownerId: entryId,
+          amount: amount,
+          notes: notes,
+        );
+    await reload();
+    return result;
+  }
+
+  /// Remove a zakat payment that was recorded by mistake
+  Future<void> deletePayment(String paymentId) async {
+    await _ref.read(zakatCyclesRepositoryProvider).deletePayment(paymentId);
     await reload();
   }
 }

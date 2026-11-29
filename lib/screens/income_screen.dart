@@ -9,6 +9,9 @@ import '../widgets/income_history_dialog.dart';
 import '../l10n/app_localizations.dart';
 import '../data/models/zakat_summary.dart';
 import '../l10n/l10n_extensions.dart';
+import '../data/models/zakat_cycle.dart';
+import '../widgets/payment_dialog.dart';
+import '../widgets/payment_history_dialog.dart';
 
 class IncomeScreen extends ConsumerStatefulWidget {
   const IncomeScreen({super.key});
@@ -25,12 +28,14 @@ class _IncomeScreenState extends ConsumerState<IncomeScreen> {
     switch (status) {
       case EntryStatus.due:
         return 0; // Highest priority
-      case EntryStatus.soon:
+      case EntryStatus.partiallyPaid:
         return 1;
-      case EntryStatus.notDue:
+      case EntryStatus.soon:
         return 2;
+      case EntryStatus.notDue:
+        return 3;
       case EntryStatus.paid:
-        return 3; // Lowest priority
+        return 4; // Lowest priority
     }
   }
 
@@ -226,7 +231,8 @@ class _IncomeScreenState extends ConsumerState<IncomeScreen> {
                             onTap: () {
                               _showEntryDetails(entry);
                             },
-                            onMarkPaid: () => _handleMarkAsPaid(entry),
+                            onPay: () => _handlePay(entry),
+                            onPaymentHistory: () => _showPaymentHistory(entry),
                           );
                         },
                         childCount: entries.length,
@@ -250,70 +256,84 @@ class _IncomeScreenState extends ConsumerState<IncomeScreen> {
     );
   }
 
-  Future<void> _handleMarkAsPaid(IncomeEntry entry) async {
-    // Check if auto-transfer setting is enabled
+  /// Record a zakat payment, then offer the bank transfer if the setting is
+  /// on and nothing is owed any more.
+  Future<void> _handlePay(IncomeEntry entry) async {
+    final l10n = AppLocalizations.of(context)!;
+    final messenger = ScaffoldMessenger.of(context);
+    final owes = entry.openCycles.isNotEmpty;
+    var fullyPaid = false;
+
+    final paid = await showModalBottomSheet<bool>(
+      context: context,
+      isScrollControlled: true,
+      builder: (context) => PaymentDialog(
+        title: l10n.monthName(entry.monthNumber),
+        currencySymbol: entry.currency.symbol,
+        totalZakat: owes ? entry.openZakatDue : entry.zakatAmount,
+        alreadyPaid: owes ? entry.openZakatPaid : 0,
+        earlyForHawl: owes ? null : entry.hawlDate,
+        onPayment: (amount, notes) async {
+          final result = await ref.read(entriesNotifierProvider.notifier).payZakat(
+                entryId: entry.id,
+                amount: amount,
+                notes: notes,
+              );
+          fullyPaid = result.fullyPaid;
+        },
+      ),
+    );
+
+    if (paid != true || !mounted) return;
+    messenger.showSnackBar(SnackBar(content: Text(l10n.paymentRecorded)));
+
     final settings = await ref.read(settingsProvider.future);
-
-    if (settings.autoTransferIncomeToBank) {
-      // Get bank accounts
-      final wealthEntries = ref.read(wealthNotifierProvider).value ?? [];
-      final bankAccounts = wealthEntries.where((e) => e.type == WealthType.bankAccount).toList();
-
-      if (!mounted) return;
-
-      // Show transfer dialog
-      showModalBottomSheet(
-        context: context,
-        isScrollControlled: true,
-        builder: (context) => TransferIncomeDialog(
-          incomeEntry: entry,
-          bankAccounts: bankAccounts,
-          onTransfer: (bankAccountId) async {
-            final navigator = Navigator.of(context);
-            final scaffoldMessenger = ScaffoldMessenger.of(context);
-            final l10n = AppLocalizations.of(context)!;
-
-            // Transfer and mark as paid
-            await ref.read(entriesNotifierProvider.notifier).markAsPaidWithTransfer(
-              entryId: entry.id,
-              bankAccountId: bankAccountId,
-              hawlDays: settings.hawlDays,
-            );
-
-            if (mounted) {
-              navigator.pop();
-              scaffoldMessenger.showSnackBar(
-                SnackBar(content: Text(l10n.incomeTransferred)),
-              );
-            }
-          },
-          onSkip: () async {
-            final navigator = Navigator.of(context);
-            final scaffoldMessenger = ScaffoldMessenger.of(context);
-            final l10n = AppLocalizations.of(context)!;
-
-            // Just mark as paid without transfer
-            await ref.read(entriesNotifierProvider.notifier).markAsPaid(entry.id, settings.hawlDays);
-
-            if (mounted) {
-              navigator.pop();
-              scaffoldMessenger.showSnackBar(
-                SnackBar(content: Text(l10n.zakatMarkedPaid)),
-              );
-            }
-          },
-        ),
-      );
-    } else {
-      // Setting disabled, just mark as paid
-      await ref.read(entriesNotifierProvider.notifier).markAsPaid(entry.id, settings.hawlDays);
-      if (mounted) {
-        final l10n = AppLocalizations.of(context)!;
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(l10n.zakatMarkedPaid)),
-        );
-      }
+    if (!mounted || !fullyPaid || !settings.autoTransferIncomeToBank || entry.currentBalance <= 0) {
+      return;
     }
+
+    final wealthEntries = ref.read(wealthNotifierProvider).value ?? [];
+    final bankAccounts = wealthEntries.where((e) => e.type == WealthType.bankAccount).toList();
+
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      builder: (context) => TransferIncomeDialog(
+        incomeEntry: entry,
+        bankAccounts: bankAccounts,
+        onTransfer: (bankAccountId) async {
+          final navigator = Navigator.of(context);
+          await ref.read(entriesNotifierProvider.notifier).transferToBank(
+                entryId: entry.id,
+                bankAccountId: bankAccountId,
+              );
+          if (mounted) {
+            navigator.pop();
+            messenger.showSnackBar(
+              SnackBar(content: Text(l10n.incomeTransferredToBank)),
+            );
+          }
+        },
+        onSkip: () => Navigator.of(context).pop(),
+      ),
+    );
+  }
+
+  void _showPaymentHistory(IncomeEntry entry) {
+    final l10n = AppLocalizations.of(context)!;
+
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      builder: (context) => PaymentHistoryDialog(
+        ownerType: ZakatOwnerType.income,
+        ownerId: entry.id,
+        title: l10n.monthName(entry.monthNumber),
+        currencySymbol: entry.currency.symbol,
+        onDelete: (paymentId) =>
+            ref.read(entriesNotifierProvider.notifier).deletePayment(paymentId),
+      ),
+    );
   }
 
   void _showEntryDetails(IncomeEntry entry) async {
@@ -464,6 +484,13 @@ class _FilterPillsDelegate extends SliverPersistentHeaderDelegate {
                 color: const Color(0xFF6B7280),
                 icon: Icons.access_time_rounded,
                 filterStatus: EntryStatus.notDue,
+              ),
+              buildPill(
+                label: l10n.partiallyPaid,
+                value: summary.partiallyPaidCount.toString(),
+                color: const Color(0xFFD97706),
+                icon: Icons.hourglass_bottom_rounded,
+                filterStatus: EntryStatus.partiallyPaid,
               ),
               buildPill(
                 label: l10n.paid,

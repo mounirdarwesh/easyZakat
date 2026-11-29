@@ -8,11 +8,12 @@ import '../models/income_history.dart';
 import '../models/settings.dart';
 import '../models/wealth_entry.dart';
 import '../models/wealth_history.dart';
+import '../models/zakat_cycle.dart';
 
 /// SQLite database helper for zakat tracker
 class DatabaseHelper {
   /// Current schema version
-  static const int schemaVersion = 6;
+  static const int schemaVersion = 7;
 
   static final DatabaseHelper _instance = DatabaseHelper._();
 
@@ -135,6 +136,33 @@ class DatabaseHelper {
     )
   ''';
 
+  static const String _createZakatCyclesSql = '''
+    CREATE TABLE zakat_cycles (
+      id TEXT PRIMARY KEY,
+      owner_type TEXT NOT NULL,
+      owner_id TEXT NOT NULL,
+      hawl_date TEXT NOT NULL,
+      balance_at_hawl REAL NOT NULL,
+      zakat_due REAL NOT NULL,
+      total_paid REAL NOT NULL DEFAULT 0,
+      closed_at TEXT
+    )
+  ''';
+
+  static const String _createZakatCyclesIndexSql =
+      'CREATE INDEX idx_zakat_cycles_owner ON zakat_cycles (owner_type, owner_id)';
+
+  static const String _createZakatPaymentsSql = '''
+    CREATE TABLE zakat_payments (
+      id TEXT PRIMARY KEY,
+      cycle_id TEXT NOT NULL,
+      amount REAL NOT NULL,
+      paid_at TEXT NOT NULL,
+      notes TEXT,
+      FOREIGN KEY (cycle_id) REFERENCES zakat_cycles (id) ON DELETE CASCADE
+    )
+  ''';
+
   Future<void> _createTables(Database db, int version) async {
     // Monthly income categories and their deposits
     await db.execute(_createIncomeEntriesSql);
@@ -156,6 +184,11 @@ class DatabaseHelper {
     // Wealth assets and their balance changes
     await db.execute(_createWealthEntriesSql);
     await db.execute(_createWealthHistorySql);
+
+    // Zakat owed per hawl and the payments made towards it
+    await db.execute(_createZakatCyclesSql);
+    await db.execute(_createZakatCyclesIndexSql);
+    await db.execute(_createZakatPaymentsSql);
 
     await _insertDefaultSettings(db);
   }
@@ -188,6 +221,10 @@ class DatabaseHelper {
 
     if (oldVersion < 6) {
       await _repairHistoryTables(db);
+    }
+
+    if (oldVersion < 7) {
+      await _migrateToZakatCycles(db);
     }
   }
 
@@ -317,6 +354,68 @@ class DatabaseHelper {
     ''');
   }
 
+  /// v7: zakat is tracked per hawl in zakat_cycles, with its payments.
+  ///
+  /// Before, an entry only knew whether it was paid (paid_at) and its
+  /// hawl_date already pointed at the following hawl. Each paid entry gets
+  /// one settled cycle for the hawl it was paid for, with a single payment.
+  /// Unpaid entries need nothing: their cycles are created when a hawl date
+  /// passes.
+  Future<void> _migrateToZakatCycles(Database db) async {
+    await db.execute(_createZakatCyclesSql);
+    await db.execute(_createZakatCyclesIndexSql);
+    await db.execute(_createZakatPaymentsSql);
+
+    final settings = await db.query('settings', where: 'id = 1');
+    final hawlDays = settings.isEmpty ? 354 : settings.first['hawl_days'] as int;
+
+    for (final (table, ownerType) in const [
+      ('income_entries', 'income'),
+      ('wealth_entries', 'wealth'),
+    ]) {
+      final paid = await db.query(table, where: 'paid_at IS NOT NULL');
+      for (final row in paid) {
+        final ownerId = row['id'] as String;
+        final zakat = (row['zakat_amount'] as num).toDouble();
+        if (zakat <= 0) continue;
+
+        // The stored hawl date is the one after the hawl that was paid
+        final nextHawl = DateTime.parse(row['hawl_date'] as String);
+        final paidHawl = DateTime(
+          nextHawl.year,
+          nextHawl.month,
+          nextHawl.day - hawlDays,
+          nextHawl.hour,
+          nextHawl.minute,
+          nextHawl.second,
+        );
+        final cycleId = 'cycle_v6_${ownerType}_$ownerId';
+
+        await db.insert('zakat_cycles', {
+          'id': cycleId,
+          'owner_type': ownerType,
+          'owner_id': ownerId,
+          'hawl_date': paidHawl.toIso8601String(),
+          'balance_at_hawl': zakat / 0.025,
+          'zakat_due': zakat,
+          'total_paid': zakat,
+          'closed_at': row['paid_at'],
+        });
+        await db.insert('zakat_payments', {
+          'id': 'payment_v6_${ownerType}_$ownerId',
+          'cycle_id': cycleId,
+          'amount': zakat,
+          'paid_at': row['paid_at'],
+          'notes': 'Migrated from v6',
+        });
+      }
+    }
+
+    // An income category emptied by a transfer kept its last zakat amount
+    // only so the paid totals still counted it. Payments carry that now.
+    await db.execute('UPDATE income_entries SET zakat_amount = 0 WHERE current_balance <= 0');
+  }
+
   Future<void> _insertDefaultSettings(Database db) async {
     final result = await db.query('settings', where: 'id = 1');
     if (result.isEmpty) {
@@ -367,9 +466,14 @@ class DatabaseHelper {
     );
   }
 
+  /// Deletes the category with its deposit history (ON DELETE CASCADE) and
+  /// its zakat cycles.
   Future<void> deleteEntry(String id, {DatabaseExecutor? txn}) async {
-    final db = txn ?? await database;
-    await db.delete('income_entries', where: 'id = ?', whereArgs: [id]);
+    if (txn == null) {
+      return transaction((t) => deleteEntry(id, txn: t));
+    }
+    await deleteCyclesOf(ZakatOwnerType.income, id, txn: txn);
+    await txn.delete('income_entries', where: 'id = ?', whereArgs: [id]);
   }
 
   // Settings operations
@@ -426,10 +530,14 @@ class DatabaseHelper {
     );
   }
 
-  /// Deletes the asset. Its balance history goes with it (ON DELETE CASCADE).
+  /// Deletes the asset with its balance history (ON DELETE CASCADE) and its
+  /// zakat cycles.
   Future<void> deleteWealthEntry(String id, {DatabaseExecutor? txn}) async {
-    final db = txn ?? await database;
-    await db.delete('wealth_entries', where: 'id = ?', whereArgs: [id]);
+    if (txn == null) {
+      return transaction((t) => deleteWealthEntry(id, txn: t));
+    }
+    await deleteCyclesOf(ZakatOwnerType.wealth, id, txn: txn);
+    await txn.delete('wealth_entries', where: 'id = ?', whereArgs: [id]);
   }
 
   // Wealth History operations
@@ -484,6 +592,121 @@ class DatabaseHelper {
   Future<void> insertIncomeHistory(IncomeHistory history, {DatabaseExecutor? txn}) async {
     final db = txn ?? await database;
     await db.insert('income_history', history.toMap(), conflictAlgorithm: ConflictAlgorithm.replace);
+  }
+
+  // Zakat cycles and payments
+
+  /// Cycles of one kind of owner, oldest hawl first
+  Future<List<ZakatCycle>> getCycles(ZakatOwnerType ownerType, {DatabaseExecutor? txn}) async {
+    final db = txn ?? await database;
+    final results = await db.query(
+      'zakat_cycles',
+      where: 'owner_type = ?',
+      whereArgs: [ownerType.name],
+      orderBy: 'hawl_date ASC',
+    );
+
+    return results.map((row) => ZakatCycle.fromMap(row)).toList();
+  }
+
+  /// Cycles of one income category or wealth asset, oldest hawl first
+  Future<List<ZakatCycle>> getCyclesOf(
+    ZakatOwnerType ownerType,
+    String ownerId, {
+    DatabaseExecutor? txn,
+  }) async {
+    final db = txn ?? await database;
+    final results = await db.query(
+      'zakat_cycles',
+      where: 'owner_type = ? AND owner_id = ?',
+      whereArgs: [ownerType.name, ownerId],
+      orderBy: 'hawl_date ASC',
+    );
+
+    return results.map((row) => ZakatCycle.fromMap(row)).toList();
+  }
+
+  Future<ZakatCycle?> getCycle(String id, {DatabaseExecutor? txn}) async {
+    final db = txn ?? await database;
+    final results = await db.query('zakat_cycles', where: 'id = ?', whereArgs: [id]);
+
+    if (results.isEmpty) return null;
+    return ZakatCycle.fromMap(results.first);
+  }
+
+  Future<void> insertCycle(ZakatCycle cycle, {DatabaseExecutor? txn}) async {
+    final db = txn ?? await database;
+    await db.insert('zakat_cycles', cycle.toMap());
+  }
+
+  Future<void> updateCycle(ZakatCycle cycle, {DatabaseExecutor? txn}) async {
+    final db = txn ?? await database;
+    await db.update('zakat_cycles', cycle.toMap(), where: 'id = ?', whereArgs: [cycle.id]);
+  }
+
+  /// Deletes the cycles of an owner. Their payments go with them.
+  Future<void> deleteCyclesOf(
+    ZakatOwnerType ownerType,
+    String ownerId, {
+    DatabaseExecutor? txn,
+  }) async {
+    final db = txn ?? await database;
+    await db.delete(
+      'zakat_cycles',
+      where: 'owner_type = ? AND owner_id = ?',
+      whereArgs: [ownerType.name, ownerId],
+    );
+  }
+
+  /// Payments towards the cycles of one owner, newest first
+  Future<List<ZakatPayment>> getPaymentsOf(
+    ZakatOwnerType ownerType,
+    String ownerId, {
+    DatabaseExecutor? txn,
+  }) async {
+    final db = txn ?? await database;
+    final results = await db.rawQuery(
+      '''
+      SELECT p.* FROM zakat_payments p
+      JOIN zakat_cycles c ON c.id = p.cycle_id
+      WHERE c.owner_type = ? AND c.owner_id = ?
+      ORDER BY p.paid_at DESC
+      ''',
+      [ownerType.name, ownerId],
+    );
+
+    return results.map((row) => ZakatPayment.fromMap(row)).toList();
+  }
+
+  /// Payments towards one cycle
+  Future<List<ZakatPayment>> getPaymentsOfCycle(String cycleId, {DatabaseExecutor? txn}) async {
+    final db = txn ?? await database;
+    final results = await db.query(
+      'zakat_payments',
+      where: 'cycle_id = ?',
+      whereArgs: [cycleId],
+      orderBy: 'paid_at ASC',
+    );
+
+    return results.map((row) => ZakatPayment.fromMap(row)).toList();
+  }
+
+  Future<ZakatPayment?> getPayment(String id, {DatabaseExecutor? txn}) async {
+    final db = txn ?? await database;
+    final results = await db.query('zakat_payments', where: 'id = ?', whereArgs: [id]);
+
+    if (results.isEmpty) return null;
+    return ZakatPayment.fromMap(results.first);
+  }
+
+  Future<void> insertPayment(ZakatPayment payment, {DatabaseExecutor? txn}) async {
+    final db = txn ?? await database;
+    await db.insert('zakat_payments', payment.toMap());
+  }
+
+  Future<void> deletePayment(String id, {DatabaseExecutor? txn}) async {
+    final db = txn ?? await database;
+    await db.delete('zakat_payments', where: 'id = ?', whereArgs: [id]);
   }
 
   Future<void> close() async {

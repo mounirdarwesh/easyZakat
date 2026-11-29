@@ -17,6 +17,8 @@ class StatusBadge extends StatelessWidget {
         return const Color(0xFFF59E0B); // Orange
       case EntryStatus.notDue:
         return const Color(0xFF64748B); // Gray
+      case EntryStatus.partiallyPaid:
+        return const Color(0xFFD97706); // Amber
       case EntryStatus.paid:
         return const Color(0xFF22C55E); // Green
     }
@@ -30,6 +32,8 @@ class StatusBadge extends StatelessWidget {
         return Icons.schedule_rounded;
       case EntryStatus.notDue:
         return Icons.calendar_today_rounded;
+      case EntryStatus.partiallyPaid:
+        return Icons.hourglass_bottom_rounded;
       case EntryStatus.paid:
         return Icons.check_circle_rounded;
     }

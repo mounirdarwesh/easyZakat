@@ -8,6 +8,9 @@ import '../widgets/wealth_card.dart';
 import '../l10n/app_localizations.dart';
 import '../data/models/zakat_summary.dart';
 import '../l10n/l10n_extensions.dart';
+import '../data/models/zakat_cycle.dart';
+import '../widgets/payment_dialog.dart';
+import '../widgets/payment_history_dialog.dart';
 
 class WealthScreen extends ConsumerStatefulWidget {
   const WealthScreen({super.key});
@@ -24,12 +27,14 @@ class _WealthScreenState extends ConsumerState<WealthScreen> {
     switch (status) {
       case EntryStatus.due:
         return 0; // Highest priority
-      case EntryStatus.soon:
+      case EntryStatus.partiallyPaid:
         return 1;
-      case EntryStatus.notDue:
+      case EntryStatus.soon:
         return 2;
+      case EntryStatus.notDue:
+        return 3;
       case EntryStatus.paid:
-        return 3; // Lowest priority
+        return 4; // Lowest priority
     }
   }
 
@@ -218,10 +223,8 @@ class _WealthScreenState extends ConsumerState<WealthScreen> {
                             onTap: () {
                               _showEntryDetails(entry);
                             },
-                            onMarkPaid: () async {
-                              final settings = await ref.read(settingsProvider.future);
-                              await ref.read(wealthNotifierProvider.notifier).markAsPaid(entry.id, settings.hawlDays);
-                            },
+                            onPay: () => _handlePay(entry),
+                            onPaymentHistory: () => _showPaymentHistory(entry),
                             onUpdateBalance: () {
                               _showUpdateBalanceDialog(entry);
                             },
@@ -245,6 +248,50 @@ class _WealthScreenState extends ConsumerState<WealthScreen> {
           ),
         ),
       ],
+    );
+  }
+
+  Future<void> _handlePay(WealthEntry entry) async {
+    final l10n = AppLocalizations.of(context)!;
+    final messenger = ScaffoldMessenger.of(context);
+    final owes = entry.openCycles.isNotEmpty;
+
+    final paid = await showModalBottomSheet<bool>(
+      context: context,
+      isScrollControlled: true,
+      builder: (context) => PaymentDialog(
+        title: entry.name,
+        currencySymbol: entry.currency.symbol,
+        totalZakat: owes ? entry.openZakatDue : entry.zakatAmount,
+        alreadyPaid: owes ? entry.openZakatPaid : 0,
+        earlyForHawl: owes ? null : entry.hawlDate,
+        onPayment: (amount, notes) async {
+          await ref.read(wealthNotifierProvider.notifier).payZakat(
+                entryId: entry.id,
+                amount: amount,
+                notes: notes,
+              );
+        },
+      ),
+    );
+
+    if (paid == true && mounted) {
+      messenger.showSnackBar(SnackBar(content: Text(l10n.paymentRecorded)));
+    }
+  }
+
+  void _showPaymentHistory(WealthEntry entry) {
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      builder: (context) => PaymentHistoryDialog(
+        ownerType: ZakatOwnerType.wealth,
+        ownerId: entry.id,
+        title: entry.name,
+        currencySymbol: entry.currency.symbol,
+        onDelete: (paymentId) =>
+            ref.read(wealthNotifierProvider.notifier).deletePayment(paymentId),
+      ),
     );
   }
 
@@ -676,6 +723,13 @@ class _FilterPillsDelegate extends SliverPersistentHeaderDelegate {
                 color: const Color(0xFF6B7280),
                 icon: Icons.access_time_rounded,
                 filterStatus: EntryStatus.notDue,
+              ),
+              buildPill(
+                label: l10n.partiallyPaid,
+                value: summary.partiallyPaidCount.toString(),
+                color: const Color(0xFFD97706),
+                icon: Icons.hourglass_bottom_rounded,
+                filterStatus: EntryStatus.partiallyPaid,
               ),
               buildPill(
                 label: l10n.paid,

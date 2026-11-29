@@ -460,4 +460,92 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get depositAdded => 'تمت إضافة الإيداع';
+
+  @override
+  String get partiallyPaid => 'مدفوعة جزئياً';
+
+  @override
+  String get payZakat => 'دفع الزكاة';
+
+  @override
+  String get payMore => 'دفع المزيد';
+
+  @override
+  String get zakatDue => 'الزكاة المستحقة';
+
+  @override
+  String get zakatEstimate => 'الزكاة (تقديرية)';
+
+  @override
+  String paidOfTotal(String paid, String total) {
+    return 'دُفع $paid من $total';
+  }
+
+  @override
+  String hawlsOutstanding(String count) {
+    return '$count أحوال مستحقة';
+  }
+
+  @override
+  String get totalZakat => 'إجمالي الزكاة';
+
+  @override
+  String get alreadyPaid => 'المدفوع سابقاً';
+
+  @override
+  String get remaining => 'المتبقي';
+
+  @override
+  String get quickSelect => 'اختيار سريع';
+
+  @override
+  String get fullAmount => 'كامل';
+
+  @override
+  String get paymentAmount => 'مبلغ الدفعة';
+
+  @override
+  String get recordPayment => 'تسجيل الدفعة';
+
+  @override
+  String get enterAmount => 'الرجاء إدخال المبلغ';
+
+  @override
+  String get amountMustBePositive => 'يجب أن يكون المبلغ أكبر من صفر';
+
+  @override
+  String get amountExceedsRemaining => 'المبلغ أكبر من الزكاة المتبقية';
+
+  @override
+  String get paymentRecorded => 'تم تسجيل الدفعة';
+
+  @override
+  String get paymentHistory => 'سجل الدفعات';
+
+  @override
+  String get noPayments => 'لا توجد دفعات مسجلة';
+
+  @override
+  String get totalPaid => 'إجمالي المدفوع';
+
+  @override
+  String get deletePayment => 'حذف الدفعة';
+
+  @override
+  String get deletePaymentConfirm =>
+      'هل تريد حذف هذه الدفعة؟ سيعود المبلغ مستحقاً.';
+
+  @override
+  String get paymentDeleted => 'تم حذف الدفعة';
+
+  @override
+  String payingEarly(String date) {
+    return 'دفع مبكر للحول بتاريخ $date. المبلغ محسوب على رصيد اليوم.';
+  }
+
+  @override
+  String get transferToBankAction => 'تحويل إلى البنك';
+
+  @override
+  String get incomeTransferredToBank => 'تم تحويل الدخل إلى البنك';
 }
