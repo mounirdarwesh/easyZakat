@@ -1,17 +1,22 @@
 import 'enums.dart';
+import 'zakat_summary.dart';
 
 /// Represents a monthly income category with its zakat calculation
 /// Each month (January-December) is a separate category with accumulating balance
-class IncomeEntry {
+class IncomeEntry with ZakatTrackable {
   final String id;
   final int monthNumber; // 1-12 (January = 1, December = 12)
   final String monthName; // "January", "February", etc.
+  @override
   final double currentBalance; // Accumulating total from all deposits
   final DateTime dateFirstReceived; // When first deposit was made
   final DateTime lastUpdated; // Last time balance was updated
   final Currency currency;
+  @override
   final DateTime hawlDate;
+  @override
   final double zakatAmount;
+  @override
   final DateTime? paidAt;
   final String? notes;
 
@@ -29,23 +34,6 @@ class IncomeEntry {
     this.notes,
   });
 
-  /// Calculate zakat status based on current date
-  EntryStatus getStatus(DateTime now) {
-    if (paidAt != null) return EntryStatus.paid;
-
-    final daysUntilHawl = hawlDate.difference(now).inDays;
-
-    if (daysUntilHawl < 0) return EntryStatus.due;
-    if (daysUntilHawl <= 30) return EntryStatus.soon;
-    return EntryStatus.notDue;
-  }
-
-  /// Check if entry is due (past hawl date and not paid)
-  bool isDue(DateTime now) => getStatus(now) == EntryStatus.due;
-
-  /// Check if entry is paid
-  bool get isPaid => paidAt != null;
-
   /// Copy with method for immutability
   IncomeEntry copyWith({
     String? id,
@@ -58,6 +46,7 @@ class IncomeEntry {
     DateTime? hawlDate,
     double? zakatAmount,
     DateTime? paidAt,
+    bool clearPaidAt = false,
     String? notes,
   }) {
     return IncomeEntry(
@@ -70,7 +59,7 @@ class IncomeEntry {
       currency: currency ?? this.currency,
       hawlDate: hawlDate ?? this.hawlDate,
       zakatAmount: zakatAmount ?? this.zakatAmount,
-      paidAt: paidAt ?? this.paidAt,
+      paidAt: clearPaidAt ? null : (paidAt ?? this.paidAt),
       notes: notes ?? this.notes,
     );
   }

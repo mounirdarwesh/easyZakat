@@ -24,7 +24,7 @@ class IncomeHistory {
       id: map['id'] as String,
       incomeCategoryId: map['income_category_id'] as String,
       type: EntryType.values.firstWhere((e) => e.name == map['type']),
-      amount: map['amount'] as double,
+      amount: (map['amount'] as num).toDouble(),
       receivedDate: DateTime.parse(map['received_date'] as String),
       notes: map['notes'] as String?,
     );
