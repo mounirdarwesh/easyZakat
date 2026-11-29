@@ -27,7 +27,7 @@ flutter build windows --release
 
 - There is no code generation step for providers: Riverpod providers are written by hand, and `build_runner` / `riverpod_generator` are not dependencies.
 - Tests that touch the database use `test/test_database.dart`: a temporary database file opened through `DatabaseHelper.withPath` with the FFI factory. `test/migration_test.dart` seeds old schema versions and upgrades them; add a case there for every new schema version.
-- In widget tests, database work only runs inside `tester.runAsync` (see `test/widget_test.dart`).
+- In widget tests, database work only runs inside `tester.runAsync` (see `test/widget_test.dart` and `test/payment_flow_test.dart`).
 
 ## Architecture
 
@@ -36,10 +36,10 @@ Layers, top to bottom: `screens/` + `widgets/` → `providers/` (Riverpod) → `
 ### Database (`lib/data/database/database_helper.dart`)
 
 - `DatabaseHelper` holds all SQL for every table. `DatabaseHelper()` is the app-wide instance (file `zakat_tracker.db` in the app documents directory, FFI factory on desktop); `DatabaseHelper.withPath` is for tests.
-- **Schema version is 6** (`DatabaseHelper.schemaVersion`). To change the schema: bump it, update `_createTables` (fresh installs), and add an `if (oldVersion < N)` step in `_upgradeTables`. Both paths must end in the same schema.
-- Tables: `income_entries`, `income_history`, `wealth_entries`, `wealth_history`, `settings` (single row, `id = 1`).
-- Migration history: v2 wealth tables, v3 `auto_transfer_income_to_bank`, v4 `language_code`, v5 income redesigned from one-time entries to monthly categories, v6 rebuilds `income_history` and removes orphaned history rows.
-- Foreign keys are enforced (`PRAGMA foreign_keys = ON` in `onConfigure`), so deleting an entry deletes its history. Migrations run with them on: SQLite rewrites foreign keys that point at a table when it is renamed, so create child tables only after the parent has its final name.
+- **Schema version is 7** (`DatabaseHelper.schemaVersion`). To change the schema: bump it, update `_createTables` (fresh installs), and add an `if (oldVersion < N)` step in `_upgradeTables`. Both paths must end in the same schema.
+- Tables: `income_entries`, `income_history`, `wealth_entries`, `wealth_history`, `zakat_cycles`, `zakat_payments`, `settings` (single row, `id = 1`).
+- Migration history: v2 wealth tables, v3 `auto_transfer_income_to_bank`, v4 `language_code`, v5 income redesigned from one-time entries to monthly categories, v6 rebuilds `income_history` and removes orphaned history rows, v7 adds zakat cycles and payments.
+- Foreign keys are enforced (`PRAGMA foreign_keys = ON` in `onConfigure`), so deleting an entry deletes its history. `zakat_cycles` points at either entry table through `owner_type` + `owner_id` and has no foreign key, so `deleteEntry` / `deleteWealthEntry` delete the cycles themselves. Migrations run with them on: SQLite rewrites foreign keys that point at a table when it is renamed, so create child tables only after the parent has its final name.
 - Multi-step writes go through `DatabaseHelper.transaction`. Every helper method takes an optional `txn`; inside a transaction pass it to every call, because a call without it waits on the transaction and deadlocks.
 - Dates are stored as ISO 8601 strings, enums as `Currency.code` / enum names, booleans as 0/1.
 
@@ -55,20 +55,24 @@ Layers, top to bottom: `screens/` + `widgets/` → `providers/` (Riverpod) → `
 
 `WealthEntry` is an asset with a current balance. `WealthRepository.updateBalance` writes a `WealthHistory` row (previous and new balance) and recalculates zakat. The entry's creation is not recorded in history.
 
-### Status and payment
+### Zakat cycles, status and payment
 
-- Status has one implementation, `ZakatCalculator.calculateStatus`, used through the `ZakatTrackable` mixin on `IncomeEntry` and `WealthEntry` (`getStatus(now, reminderDays: ...)`). It compares calendar days: `due` from the hawl date on, `soon` inside the reminder window, otherwise `paid` if `paidAt` is set, else `notDue`. An entry with no balance is never due.
-- `hawlDate` always means the next anniversary that has not been paid for, and `paidAt` is when the previous one was paid. So "paid" ends on its own when the next hawl comes close.
-- `markAsPaid` sets `paidAt = now` and moves `hawlDate` to **the previous hawl date plus `hawlDays`**, never to the payment date (a late payment does not move the anniversary). An entry several hawls behind stays due until each is paid.
+- A **zakat cycle** (`ZakatCycle`, table `zakat_cycles`) is the zakat owed for one hawl of one income category or wealth asset. Its `zakatDue` is frozen from the balance on the hawl date; later deposits or balance changes count for the next hawl. `ZakatPayment` rows record what was paid towards it.
+- `ZakatCyclesRepository` holds all cycle logic for both kinds of entry:
+  - `rollForward` turns every hawl date that has been reached into a cycle (balance rebuilt from history) and moves the entry's `hawlDate` to the next anniversary: **previous hawl date plus `hawlDays`**, never the payment date. Both notifiers call it before loading their list.
+  - `pay` applies an amount to the oldest unsettled cycle first and carries over; overpayment throws `ZakatPaymentException`. With no unsettled cycle it pays early: it creates the coming hawl's cycle from today's balance.
+  - `deletePayment` reopens the cycle.
+- So on an entry, `hawlDate` is always the **next** anniversary and `zakatAmount` is only an estimate (2.5% of the current balance). What is actually owed is `outstandingZakat`, from `cycles`.
+- Entries carry their cycles: the repositories fill `cycles` in `getAllEntries` / `getEntry`; it is not a column. `DatabaseHelper.getAllEntries` returns entries without cycles.
+- Status has one implementation, `ZakatCalculator.calculateStatus`, used through the `ZakatTrackable` mixin (`getStatus(now, reminderDays: ...)`). First match wins: unsettled cycle with payments → `partiallyPaid`; unsettled cycle → `due`; next hawl inside the reminder window → `soon`; a settled cycle exists → `paid`; else `notDue`. An entry with no balance does not become due, but a passed hawl stays owed.
+- A cycle counts as settled when payments are within `ZakatCycle.tolerance` (0.01) of the amount due.
+- `paid_at` on the entry tables is no longer read; `lastPaidAt` comes from the cycles.
 - `reminderDays` comes from settings: repositories read it from the database, widgets from `reminderDaysProvider`.
-- `hawlDays` is not read inside repositories; callers read it from `settingsProvider` and pass it in.
-- `copyWith` cannot null a field except through `clearPaidAt: true`.
-- With the `autoTransferIncomeToBank` setting on, marking income as paid opens `transfer_income_dialog.dart`. `EntriesNotifier.markAsPaidWithTransfer` then marks it paid, empties the category and adds the amount to the chosen bank account in one transaction. `zakat_amount` of the emptied category is kept so the paid totals still include it.
-- Zakat shown is still 2.5% of the current balance, and payments are not recorded individually; `doc/ROADMAP.md` Phase 1 replaces this with zakat cycles.
+- With the `autoTransferIncomeToBank` setting on, a payment that settles everything owed for an income category opens `transfer_income_dialog.dart`; `EntriesNotifier.transferToBank` empties the category and adds the amount to the chosen bank account in one transaction.
 
 ### State management (`lib/providers/`)
 
-- `entriesNotifierProvider` and `wealthNotifierProvider` (`StateNotifier<AsyncValue<List<...>>>`) are the source of truth for the lists and the only place mutations should go through. Every mutation ends with `_refresh()` / `reload()`, which reloads the list and invalidates the derived providers (summaries and history). A new mutation must do the same.
+- `entriesNotifierProvider` and `wealthNotifierProvider` (`StateNotifier<AsyncValue<List<...>>>`) are the source of truth for the lists and the only place mutations should go through. Every mutation ends with `_refresh()` / `reload()`, which reloads the list and invalidates the derived providers (summaries, history and `zakatPaymentsProvider`). A new mutation must do the same.
 - Summaries are `ZakatSummary` objects (`lib/data/models/zakat_summary.dart`); `combinedSummaryProvider` returns a `CombinedSummary` with `income`, `wealth` and `combined`.
 - Settings are a `FutureProvider`; after writing through `SettingsRepository`, screens call `ref.invalidate(settingsProvider)`. `main.dart` watches it to set the app locale, so the whole `MaterialApp` rebuilds on a settings change.
 - `chart_data_providers.dart` feeds the statistics tab. `BalanceCalculatorService` loads `income_history` and `wealth_history` once and reconstructs month-end net worth in memory; the providers watch both notifiers to refresh.
@@ -88,10 +92,10 @@ Layers, top to bottom: `screens/` + `widgets/` → `providers/` (Riverpod) → `
 
 - `flutter_local_notifications` is a dependency with no usage in `lib/`.
 - `useHijriCalendar` is persisted and toggleable but changes nothing.
-- Nisab helpers in `ZakatCalculator` are not called; zakat is always `balance * 0.025`.
+- Nisab helpers in `ZakatCalculator` are not called; zakat is always 2.5% of the balance.
 - Currencies (EUR default, USD, GBP, SAR) are never converted; totals sum raw amounts across currencies.
 
 ## Platform notes
 
 - Android needs core library desugaring, already configured in `android/app/build.gradle.kts` (`isCoreLibraryDesugaringEnabled = true`, `desugar_jdk_libs:2.0.4`).
-- `doc/` holds planning notes. `doc/ROADMAP.md` is the current plan (Phase 0 is done; next is Phase 1, schema v7 with zakat cycles and partial payments).
+- `doc/` holds planning notes. `doc/ROADMAP.md` is the current plan (Phases 0 and 1 are done; next is Phase 2, reminders).
