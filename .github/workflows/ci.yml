@@ -3,6 +3,7 @@ name: CI
 # Tests run on every pull request and on every push to main.
 # Builds run only for main and manual runs, never for pull requests, and
 # their artifacts expire after a few days, to keep Actions storage small.
+# The Windows build is switched off for now.
 
 on:
   push:
@@ -90,8 +91,12 @@ jobs:
   build-windows:
     name: Build Windows app
     needs: test
-    if: github.event_name != 'pull_request'
-    runs-on: windows-latest
+    # Switched off for now. To switch it back on, replace the line below with:
+    #   if: github.event_name != 'pull_request'
+    if: false
+    # windows-latest ships Visual Studio 2026, which Flutter 3.38 does not
+    # detect. Go back to windows-latest once FLUTTER_VERSION supports it.
+    runs-on: windows-2022
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
