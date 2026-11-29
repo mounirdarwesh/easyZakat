@@ -1,20 +1,49 @@
-// This is a basic Flutter widget test.
-//
-// To perform an interaction with a widget in your test, use the WidgetTester
-// utility in the flutter_test package. For example, you can send tap and scroll
-// gestures. You can also use WidgetTester to find child widgets in the widget
-// tree, read text, and verify that the values of widget properties are correct.
-
+import 'package:easyzakat/data/models/enums.dart';
+import 'package:easyzakat/data/repositories/entries_repository.dart';
+import 'package:easyzakat/main.dart';
+import 'package:easyzakat/providers/providers.dart';
+import 'package:easyzakat/widgets/entry_card.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:easyzakat/main.dart';
+import 'test_database.dart';
 
 void main() {
-  testWidgets('App smoke test', (WidgetTester tester) async {
-    // Build our app and trigger a frame.
-    await tester.pumpWidget(const EasyZakatApp());
+  testWidgets('the app starts and lists stored income', (tester) async {
+    late TestDatabase testDb;
 
-    // Verify that the app builds without crashing.
-    expect(find.text('easyZakat'), findsOneWidget);
+    // Database work is real I/O, which only runs inside runAsync
+    await tester.runAsync(() async {
+      testDb = await TestDatabase.create();
+      await EntriesRepository(testDb.helper).addIncomeToMonth(
+        monthNumber: 3,
+        type: EntryType.salary,
+        amount: 1000,
+        currency: Currency.eur,
+        hawlDays: 354,
+      );
+    });
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [databaseProvider.overrideWithValue(testDb.helper)],
+        child: const EasyZakatApp(),
+      ),
+    );
+
+    // Let settings and entries load, then build the result
+    for (var i = 0; i < 10; i++) {
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
+      await tester.pump();
+    }
+
+    expect(find.byType(NavigationBar), findsOneWidget);
+    expect(find.byType(EntryCard), findsOneWidget);
+    expect(find.text('March'), findsOneWidget);
+    expect(find.textContaining('1000.00'), findsOneWidget);
+
+    await tester.pumpWidget(const SizedBox());
+    await tester.runAsync(testDb.dispose);
   });
 }
