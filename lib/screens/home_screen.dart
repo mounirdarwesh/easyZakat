@@ -86,7 +86,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                   // Export income entries
                   final entries = entriesAsync.value;
                   if (entries != null && entries.isNotEmpty) {
-                    await ExportService.exportToCSV(entries);
+                    await ExportService.exportToCSV(
+                      entries,
+                      reminderDays: ref.read(reminderDaysProvider),
+                    );
                     if (context.mounted) {
                       ScaffoldMessenger.of(context).showSnackBar(
                         SnackBar(content: Text(l10n.incomeEntriesExported)),
@@ -97,7 +100,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                   // Export wealth entries
                   final wealthEntries = wealthAsync.value;
                   if (wealthEntries != null && wealthEntries.isNotEmpty) {
-                    await ExportService.exportWealthToCSV(wealthEntries);
+                    await ExportService.exportWealthToCSV(
+                      wealthEntries,
+                      reminderDays: ref.read(reminderDaysProvider),
+                    );
                     if (context.mounted) {
                       ScaffoldMessenger.of(context).showSnackBar(
                         SnackBar(content: Text(l10n.wealthAssetsExported)),

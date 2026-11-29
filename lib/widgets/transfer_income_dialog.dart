@@ -3,6 +3,7 @@ import 'package:intl/intl.dart';
 import '../data/models/income_entry.dart';
 import '../data/models/wealth_entry.dart';
 import '../l10n/app_localizations.dart';
+import '../l10n/l10n_extensions.dart';
 
 /// Dialog for transferring income to a bank account when marking zakat as paid
 class TransferIncomeDialog extends StatefulWidget {
@@ -106,7 +107,7 @@ class _TransferIncomeDialogState extends State<TransferIncomeDialog> {
                     ),
                     const SizedBox(height: 4),
                     Text(
-                      widget.incomeEntry.monthName,
+                      l10n.monthName(widget.incomeEntry.monthNumber),
                       style: theme.textTheme.bodyMedium?.copyWith(
                         color: theme.colorScheme.onSurface.withValues(alpha: 0.7),
                       ),

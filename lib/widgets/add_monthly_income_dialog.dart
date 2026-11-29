@@ -5,6 +5,7 @@ import 'package:intl/intl.dart';
 import '../data/models/enums.dart';
 import '../providers/providers.dart';
 import '../l10n/app_localizations.dart';
+import '../l10n/l10n_extensions.dart';
 
 /// Dialog for adding income to a monthly category
 class AddMonthlyIncomeDialog extends ConsumerStatefulWidget {
@@ -108,7 +109,7 @@ class _AddMonthlyIncomeDialogState extends ConsumerState<AddMonthlyIncomeDialog>
         navigator.pop();
         scaffoldMessenger.showSnackBar(
           SnackBar(
-            content: Text('${l10n.deposit} ${l10n.entries.toLowerCase()}'),
+            content: Text(l10n.depositAdded),
           ),
         );
       }
@@ -251,7 +252,7 @@ class _AddMonthlyIncomeDialogState extends ConsumerState<AddMonthlyIncomeDialog>
                           ),
                           const SizedBox(width: 12),
                           Text(
-                            type.label,
+                            l10n.entryTypeLabel(type),
                             style: theme.textTheme.bodyLarge,
                           ),
                         ],

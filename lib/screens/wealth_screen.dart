@@ -6,6 +6,8 @@ import '../data/models/enums.dart';
 import '../data/models/wealth_entry.dart';
 import '../widgets/wealth_card.dart';
 import '../l10n/app_localizations.dart';
+import '../data/models/zakat_summary.dart';
+import '../l10n/l10n_extensions.dart';
 
 class WealthScreen extends ConsumerStatefulWidget {
   const WealthScreen({super.key});
@@ -32,26 +34,22 @@ class _WealthScreenState extends ConsumerState<WealthScreen> {
   }
 
   /// Sort entries by: Status → Hawl Date → Name (alphabetically)
-  List<T> _sortEntries<T>(List<T> entries, DateTime now) {
+  List<WealthEntry> _sortEntries(List<WealthEntry> entries, DateTime now, int reminderDays) {
     return entries..sort((a, b) {
       // Get status for both entries
-      final statusA = (a as dynamic).getStatus(now) as EntryStatus;
-      final statusB = (b as dynamic).getStatus(now) as EntryStatus;
+      final statusA = a.getStatus(now, reminderDays: reminderDays);
+      final statusB = b.getStatus(now, reminderDays: reminderDays);
 
       // Level 1: Sort by status priority
       final statusCompare = _getStatusPriority(statusA).compareTo(_getStatusPriority(statusB));
       if (statusCompare != 0) return statusCompare;
 
       // Level 2: Sort by hawl date (earliest first within same status)
-      final hawlDateA = (a as dynamic).hawlDate as DateTime;
-      final hawlDateB = (b as dynamic).hawlDate as DateTime;
-      final dateCompare = hawlDateA.compareTo(hawlDateB);
+      final dateCompare = a.hawlDate.compareTo(b.hawlDate);
       if (dateCompare != 0) return dateCompare;
 
       // Level 3: Sort alphabetically by asset name
-      final nameA = (a as dynamic).name as String;
-      final nameB = (b as dynamic).name as String;
-      return nameA.toLowerCase().compareTo(nameB.toLowerCase());
+      return a.name.toLowerCase().compareTo(b.name.toLowerCase());
     });
   }
 
@@ -61,10 +59,9 @@ class _WealthScreenState extends ConsumerState<WealthScreen> {
     required Color color,
     required IconData icon,
     EntryStatus? filterStatus,
-    required Map<String, dynamic> summary,
+    bool isMonetary = false,
   }) {
     final isActive = _selectedFilter == filterStatus;
-    final isMonetary = label.contains('Total') || label.contains('Balance');
 
     return GestureDetector(
       onTap: () {
@@ -107,7 +104,7 @@ class _WealthScreenState extends ConsumerState<WealthScreen> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  isMonetary ? value : value,
+                  value,
                   style: Theme.of(context).textTheme.titleSmall?.copyWith(
                     fontWeight: FontWeight.w600,
                     color: isActive ? color : Theme.of(context).colorScheme.onSurface,
@@ -136,6 +133,7 @@ class _WealthScreenState extends ConsumerState<WealthScreen> {
     final l10n = AppLocalizations.of(context)!;
     final summaryAsync = ref.watch(wealthSummaryProvider);
     final entriesAsync = ref.watch(wealthNotifierProvider);
+    final reminderDays = ref.watch(reminderDaysProvider);
 
     return Column(
       children: [
@@ -167,10 +165,12 @@ class _WealthScreenState extends ConsumerState<WealthScreen> {
                   // Filter entries based on selected filter
                   var entries = _selectedFilter == null
                       ? allEntries.toList()
-                      : allEntries.where((e) => e.getStatus(now) == _selectedFilter).toList();
+                      : allEntries
+                          .where((e) => e.getStatus(now, reminderDays: reminderDays) == _selectedFilter)
+                          .toList();
 
                   // Sort entries
-                  entries = _sortEntries(entries, now);
+                  entries = _sortEntries(entries, now, reminderDays);
 
                   if (entries.isEmpty) {
                     return SliverFillRemaining(
@@ -188,7 +188,7 @@ class _WealthScreenState extends ConsumerState<WealthScreen> {
                             Text(
                               _selectedFilter == null
                                   ? l10n.noWealthFound
-                                  : l10n.noAssetsFilter(_selectedFilter?.name ?? ''),
+                                  : l10n.noAssetsFilter(l10n.statusLabel(_selectedFilter!)),
                               style: theme.textTheme.titleMedium?.copyWith(
                                 color: theme.colorScheme.onSurface.withValues(alpha: 0.5),
                               ),
@@ -214,6 +214,7 @@ class _WealthScreenState extends ConsumerState<WealthScreen> {
                           final entry = entries[index];
                           return WealthCard(
                             entry: entry,
+                            reminderDays: reminderDays,
                             onTap: () {
                               _showEntryDetails(entry);
                             },
@@ -606,7 +607,7 @@ class _WealthScreenState extends ConsumerState<WealthScreen> {
 }
 
 class _FilterPillsDelegate extends SliverPersistentHeaderDelegate {
-  final AsyncValue<Map<String, dynamic>> summaryAsync;
+  final AsyncValue<ZakatSummary> summaryAsync;
   final EntryStatus? selectedFilter;
   final ValueChanged<EntryStatus?> onFilterChanged;
   final Widget Function({
@@ -615,7 +616,7 @@ class _FilterPillsDelegate extends SliverPersistentHeaderDelegate {
     required Color color,
     required IconData icon,
     EntryStatus? filterStatus,
-    required Map<String, dynamic> summary,
+    bool isMonetary,
   }) buildPill;
   final ThemeData theme;
 
@@ -650,43 +651,39 @@ class _FilterPillsDelegate extends SliverPersistentHeaderDelegate {
               children: [
               buildPill(
                 label: l10n.all,
-                value: summary['totalEntries'].toString(),
+                value: summary.totalEntries.toString(),
                 color: theme.colorScheme.primary,
                 icon: Icons.list_rounded,
                 filterStatus: null,
-                summary: summary,
               ),
               buildPill(
                 label: l10n.dueNow,
-                value: summary['dueCount'].toString(),
+                value: summary.dueCount.toString(),
                 color: const Color(0xFFEF4444),
                 icon: Icons.warning_rounded,
                 filterStatus: EntryStatus.due,
-                summary: summary,
               ),
               buildPill(
                 label: l10n.dueSoon,
-                value: summary['soonCount'].toString(),
+                value: summary.soonCount.toString(),
                 color: const Color(0xFFF59E0B),
                 icon: Icons.schedule_rounded,
                 filterStatus: EntryStatus.soon,
-                summary: summary,
               ),
               buildPill(
                 label: l10n.notDue,
-                value: summary['notDueCount'].toString(),
+                value: summary.notDueCount.toString(),
                 color: const Color(0xFF6B7280),
                 icon: Icons.access_time_rounded,
                 filterStatus: EntryStatus.notDue,
-                summary: summary,
               ),
               buildPill(
                 label: l10n.paid,
-                value: summary['paidTotal'].toStringAsFixed(0),
+                value: summary.paidTotal.toStringAsFixed(0),
                 color: const Color(0xFF22C55E),
                 icon: Icons.check_circle_rounded,
                 filterStatus: EntryStatus.paid,
-                summary: summary,
+                isMonetary: true,
               ),
             ],
             ),

@@ -3,6 +3,7 @@ import 'package:intl/intl.dart';
 import '../data/models/income_entry.dart';
 import '../data/models/income_history.dart';
 import '../l10n/app_localizations.dart';
+import '../l10n/l10n_extensions.dart';
 
 /// Dialog showing deposit history for a monthly income category
 class IncomeHistoryDialog extends StatelessWidget {
@@ -30,7 +31,7 @@ class IncomeHistoryDialog extends StatelessWidget {
         children: [
           // Header
           Text(
-            '${incomeCategory.monthName} ${l10n.incomeHistory}',
+            '${l10n.monthName(incomeCategory.monthNumber)} ${l10n.incomeHistory}',
             style: theme.textTheme.titleLarge?.copyWith(
               fontWeight: FontWeight.bold,
             ),
@@ -116,6 +117,9 @@ class IncomeHistoryDialog extends StatelessWidget {
                 itemCount: history.length,
                 itemBuilder: (context, index) {
                   final record = history[index];
+                  // A negative record is money moved out to a bank account
+                  final isTransferOut = record.amount < 0;
+                  final amountColor = isTransferOut ? Colors.orange : Colors.green;
                   return Container(
                     margin: const EdgeInsets.only(bottom: 8),
                     padding: const EdgeInsets.all(12),
@@ -128,12 +132,12 @@ class IncomeHistoryDialog extends StatelessWidget {
                         Container(
                           padding: const EdgeInsets.all(8),
                           decoration: BoxDecoration(
-                            color: Colors.green.withValues(alpha: 0.1),
+                            color: amountColor.withValues(alpha: 0.1),
                             shape: BoxShape.circle,
                           ),
                           child: Icon(
-                            Icons.add,
-                            color: Colors.green,
+                            isTransferOut ? Icons.account_balance : Icons.add,
+                            color: amountColor,
                             size: 16,
                           ),
                         ),
@@ -158,7 +162,9 @@ class IncomeHistoryDialog extends StatelessWidget {
                                       borderRadius: BorderRadius.circular(6),
                                     ),
                                     child: Text(
-                                      record.type.label,
+                                      isTransferOut
+                                          ? l10n.transferredToBank
+                                          : l10n.entryTypeLabel(record.type),
                                       style: theme.textTheme.labelSmall?.copyWith(
                                         color: theme.colorScheme.onPrimaryContainer,
                                         fontWeight: FontWeight.w500,
@@ -180,10 +186,10 @@ class IncomeHistoryDialog extends StatelessWidget {
                           ),
                         ),
                         Text(
-                          '+ ${currencyFormat.format(record.amount)}',
+                          '${isTransferOut ? '-' : '+'} ${currencyFormat.format(record.amount.abs())}',
                           style: theme.textTheme.titleMedium?.copyWith(
                             fontWeight: FontWeight.bold,
-                            color: Colors.green,
+                            color: amountColor,
                           ),
                         ),
                       ],

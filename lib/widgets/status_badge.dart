@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import '../data/models/enums.dart';
+import '../l10n/app_localizations.dart';
+import '../l10n/l10n_extensions.dart';
 
 /// Status badge widget showing entry status with appropriate color
 class StatusBadge extends StatelessWidget {
@@ -50,7 +52,7 @@ class StatusBadge extends StatelessWidget {
           Icon(_getIcon(), size: 14, color: color),
           const SizedBox(width: 4),
           Text(
-            status.label,
+            AppLocalizations.of(context)!.statusLabel(status),
             style: TextStyle(
               color: color,
               fontSize: 12,
