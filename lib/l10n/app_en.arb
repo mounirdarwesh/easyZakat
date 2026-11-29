@@ -182,5 +182,20 @@
   "last6Months": "Last 6 Months",
   "lastYear": "Last Year",
   "allTime": "All Time",
-  "noDataAvailable": "No data available"
+  "noDataAvailable": "No data available",
+
+  "hawl": "Hawl",
+  "zakat": "Zakat",
+  "markPaid": "Mark Paid",
+  "paidOn": "Paid on {date}",
+  "@paidOn": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "lastUpdated": "Updated",
+  "transferredToBank": "Transferred to bank",
+  "depositAdded": "Deposit added"
 }

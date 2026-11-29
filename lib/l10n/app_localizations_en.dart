@@ -439,4 +439,27 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get noDataAvailable => 'No data available';
+
+  @override
+  String get hawl => 'Hawl';
+
+  @override
+  String get zakat => 'Zakat';
+
+  @override
+  String get markPaid => 'Mark Paid';
+
+  @override
+  String paidOn(String date) {
+    return 'Paid on $date';
+  }
+
+  @override
+  String get lastUpdated => 'Updated';
+
+  @override
+  String get transferredToBank => 'Transferred to bank';
+
+  @override
+  String get depositAdded => 'Deposit added';
 }

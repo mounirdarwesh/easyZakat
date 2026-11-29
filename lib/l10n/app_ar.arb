@@ -164,5 +164,20 @@
   "last6Months": "آخر 6 أشهر",
   "lastYear": "السنة الماضية",
   "allTime": "كل الوقت",
-  "noDataAvailable": "لا توجد بيانات متاحة"
+  "noDataAvailable": "لا توجد بيانات متاحة",
+
+  "hawl": "الحول",
+  "zakat": "الزكاة",
+  "markPaid": "تحديد كمدفوعة",
+  "paidOn": "دُفعت في {date}",
+  "@paidOn": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "lastUpdated": "آخر تحديث",
+  "transferredToBank": "تم التحويل إلى البنك",
+  "depositAdded": "تمت إضافة الإيداع"
 }
