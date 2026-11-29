@@ -197,5 +197,57 @@
   },
   "lastUpdated": "Updated",
   "transferredToBank": "Transferred to bank",
-  "depositAdded": "Deposit added"
+  "depositAdded": "Deposit added",
+
+  "partiallyPaid": "Partially Paid",
+  "payZakat": "Pay Zakat",
+  "payMore": "Pay More",
+  "zakatDue": "Zakat due",
+  "zakatEstimate": "Zakat (estimate)",
+  "paidOfTotal": "{paid} of {total} paid",
+  "@paidOfTotal": {
+    "placeholders": {
+      "paid": {
+        "type": "String"
+      },
+      "total": {
+        "type": "String"
+      }
+    }
+  },
+  "hawlsOutstanding": "{count} hawls outstanding",
+  "@hawlsOutstanding": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "totalZakat": "Total Zakat",
+  "alreadyPaid": "Already Paid",
+  "remaining": "Remaining",
+  "quickSelect": "Quick Select",
+  "fullAmount": "Full",
+  "paymentAmount": "Payment Amount",
+  "recordPayment": "Record Payment",
+  "enterAmount": "Please enter an amount",
+  "amountMustBePositive": "The amount must be more than zero",
+  "amountExceedsRemaining": "The amount is more than the remaining zakat",
+  "paymentRecorded": "Payment recorded",
+  "paymentHistory": "Payment History",
+  "noPayments": "No payments recorded yet",
+  "totalPaid": "Total Paid",
+  "deletePayment": "Delete Payment",
+  "deletePaymentConfirm": "Delete this payment? The amount becomes owed again.",
+  "paymentDeleted": "Payment deleted",
+  "payingEarly": "Paying early for the hawl on {date}. The amount is based on today's balance.",
+  "@payingEarly": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "transferToBankAction": "Transfer to Bank",
+  "incomeTransferredToBank": "Income transferred to bank"
 }

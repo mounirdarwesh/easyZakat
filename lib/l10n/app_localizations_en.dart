@@ -462,4 +462,93 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get depositAdded => 'Deposit added';
+
+  @override
+  String get partiallyPaid => 'Partially Paid';
+
+  @override
+  String get payZakat => 'Pay Zakat';
+
+  @override
+  String get payMore => 'Pay More';
+
+  @override
+  String get zakatDue => 'Zakat due';
+
+  @override
+  String get zakatEstimate => 'Zakat (estimate)';
+
+  @override
+  String paidOfTotal(String paid, String total) {
+    return '$paid of $total paid';
+  }
+
+  @override
+  String hawlsOutstanding(String count) {
+    return '$count hawls outstanding';
+  }
+
+  @override
+  String get totalZakat => 'Total Zakat';
+
+  @override
+  String get alreadyPaid => 'Already Paid';
+
+  @override
+  String get remaining => 'Remaining';
+
+  @override
+  String get quickSelect => 'Quick Select';
+
+  @override
+  String get fullAmount => 'Full';
+
+  @override
+  String get paymentAmount => 'Payment Amount';
+
+  @override
+  String get recordPayment => 'Record Payment';
+
+  @override
+  String get enterAmount => 'Please enter an amount';
+
+  @override
+  String get amountMustBePositive => 'The amount must be more than zero';
+
+  @override
+  String get amountExceedsRemaining =>
+      'The amount is more than the remaining zakat';
+
+  @override
+  String get paymentRecorded => 'Payment recorded';
+
+  @override
+  String get paymentHistory => 'Payment History';
+
+  @override
+  String get noPayments => 'No payments recorded yet';
+
+  @override
+  String get totalPaid => 'Total Paid';
+
+  @override
+  String get deletePayment => 'Delete Payment';
+
+  @override
+  String get deletePaymentConfirm =>
+      'Delete this payment? The amount becomes owed again.';
+
+  @override
+  String get paymentDeleted => 'Payment deleted';
+
+  @override
+  String payingEarly(String date) {
+    return 'Paying early for the hawl on $date. The amount is based on today\'s balance.';
+  }
+
+  @override
+  String get transferToBankAction => 'Transfer to Bank';
+
+  @override
+  String get incomeTransferredToBank => 'Income transferred to bank';
 }

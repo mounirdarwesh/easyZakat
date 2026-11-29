@@ -973,6 +973,168 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Deposit added'**
   String get depositAdded;
+
+  /// No description provided for @partiallyPaid.
+  ///
+  /// In en, this message translates to:
+  /// **'Partially Paid'**
+  String get partiallyPaid;
+
+  /// No description provided for @payZakat.
+  ///
+  /// In en, this message translates to:
+  /// **'Pay Zakat'**
+  String get payZakat;
+
+  /// No description provided for @payMore.
+  ///
+  /// In en, this message translates to:
+  /// **'Pay More'**
+  String get payMore;
+
+  /// No description provided for @zakatDue.
+  ///
+  /// In en, this message translates to:
+  /// **'Zakat due'**
+  String get zakatDue;
+
+  /// No description provided for @zakatEstimate.
+  ///
+  /// In en, this message translates to:
+  /// **'Zakat (estimate)'**
+  String get zakatEstimate;
+
+  /// No description provided for @paidOfTotal.
+  ///
+  /// In en, this message translates to:
+  /// **'{paid} of {total} paid'**
+  String paidOfTotal(String paid, String total);
+
+  /// No description provided for @hawlsOutstanding.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} hawls outstanding'**
+  String hawlsOutstanding(String count);
+
+  /// No description provided for @totalZakat.
+  ///
+  /// In en, this message translates to:
+  /// **'Total Zakat'**
+  String get totalZakat;
+
+  /// No description provided for @alreadyPaid.
+  ///
+  /// In en, this message translates to:
+  /// **'Already Paid'**
+  String get alreadyPaid;
+
+  /// No description provided for @remaining.
+  ///
+  /// In en, this message translates to:
+  /// **'Remaining'**
+  String get remaining;
+
+  /// No description provided for @quickSelect.
+  ///
+  /// In en, this message translates to:
+  /// **'Quick Select'**
+  String get quickSelect;
+
+  /// No description provided for @fullAmount.
+  ///
+  /// In en, this message translates to:
+  /// **'Full'**
+  String get fullAmount;
+
+  /// No description provided for @paymentAmount.
+  ///
+  /// In en, this message translates to:
+  /// **'Payment Amount'**
+  String get paymentAmount;
+
+  /// No description provided for @recordPayment.
+  ///
+  /// In en, this message translates to:
+  /// **'Record Payment'**
+  String get recordPayment;
+
+  /// No description provided for @enterAmount.
+  ///
+  /// In en, this message translates to:
+  /// **'Please enter an amount'**
+  String get enterAmount;
+
+  /// No description provided for @amountMustBePositive.
+  ///
+  /// In en, this message translates to:
+  /// **'The amount must be more than zero'**
+  String get amountMustBePositive;
+
+  /// No description provided for @amountExceedsRemaining.
+  ///
+  /// In en, this message translates to:
+  /// **'The amount is more than the remaining zakat'**
+  String get amountExceedsRemaining;
+
+  /// No description provided for @paymentRecorded.
+  ///
+  /// In en, this message translates to:
+  /// **'Payment recorded'**
+  String get paymentRecorded;
+
+  /// No description provided for @paymentHistory.
+  ///
+  /// In en, this message translates to:
+  /// **'Payment History'**
+  String get paymentHistory;
+
+  /// No description provided for @noPayments.
+  ///
+  /// In en, this message translates to:
+  /// **'No payments recorded yet'**
+  String get noPayments;
+
+  /// No description provided for @totalPaid.
+  ///
+  /// In en, this message translates to:
+  /// **'Total Paid'**
+  String get totalPaid;
+
+  /// No description provided for @deletePayment.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete Payment'**
+  String get deletePayment;
+
+  /// No description provided for @deletePaymentConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete this payment? The amount becomes owed again.'**
+  String get deletePaymentConfirm;
+
+  /// No description provided for @paymentDeleted.
+  ///
+  /// In en, this message translates to:
+  /// **'Payment deleted'**
+  String get paymentDeleted;
+
+  /// No description provided for @payingEarly.
+  ///
+  /// In en, this message translates to:
+  /// **'Paying early for the hawl on {date}. The amount is based on today\'s balance.'**
+  String payingEarly(String date);
+
+  /// No description provided for @transferToBankAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Transfer to Bank'**
+  String get transferToBankAction;
+
+  /// No description provided for @incomeTransferredToBank.
+  ///
+  /// In en, this message translates to:
+  /// **'Income transferred to bank'**
+  String get incomeTransferredToBank;
 }
 
 class _AppLocalizationsDelegate

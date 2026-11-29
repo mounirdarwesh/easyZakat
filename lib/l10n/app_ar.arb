@@ -179,5 +179,57 @@
   },
   "lastUpdated": "آخر تحديث",
   "transferredToBank": "تم التحويل إلى البنك",
-  "depositAdded": "تمت إضافة الإيداع"
+  "depositAdded": "تمت إضافة الإيداع",
+
+  "partiallyPaid": "مدفوعة جزئياً",
+  "payZakat": "دفع الزكاة",
+  "payMore": "دفع المزيد",
+  "zakatDue": "الزكاة المستحقة",
+  "zakatEstimate": "الزكاة (تقديرية)",
+  "paidOfTotal": "دُفع {paid} من {total}",
+  "@paidOfTotal": {
+    "placeholders": {
+      "paid": {
+        "type": "String"
+      },
+      "total": {
+        "type": "String"
+      }
+    }
+  },
+  "hawlsOutstanding": "{count} أحوال مستحقة",
+  "@hawlsOutstanding": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "totalZakat": "إجمالي الزكاة",
+  "alreadyPaid": "المدفوع سابقاً",
+  "remaining": "المتبقي",
+  "quickSelect": "اختيار سريع",
+  "fullAmount": "كامل",
+  "paymentAmount": "مبلغ الدفعة",
+  "recordPayment": "تسجيل الدفعة",
+  "enterAmount": "الرجاء إدخال المبلغ",
+  "amountMustBePositive": "يجب أن يكون المبلغ أكبر من صفر",
+  "amountExceedsRemaining": "المبلغ أكبر من الزكاة المتبقية",
+  "paymentRecorded": "تم تسجيل الدفعة",
+  "paymentHistory": "سجل الدفعات",
+  "noPayments": "لا توجد دفعات مسجلة",
+  "totalPaid": "إجمالي المدفوع",
+  "deletePayment": "حذف الدفعة",
+  "deletePaymentConfirm": "هل تريد حذف هذه الدفعة؟ سيعود المبلغ مستحقاً.",
+  "paymentDeleted": "تم حذف الدفعة",
+  "payingEarly": "دفع مبكر للحول بتاريخ {date}. المبلغ محسوب على رصيد اليوم.",
+  "@payingEarly": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "transferToBankAction": "تحويل إلى البنك",
+  "incomeTransferredToBank": "تم تحويل الدخل إلى البنك"
 }
