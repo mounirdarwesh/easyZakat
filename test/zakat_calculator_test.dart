@@ -1,13 +1,32 @@
 import 'package:easyzakat/data/models/enums.dart';
 import 'package:easyzakat/data/models/wealth_entry.dart';
+import 'package:easyzakat/data/models/zakat_cycle.dart';
 import 'package:easyzakat/data/models/zakat_summary.dart';
 import 'package:easyzakat/services/zakat_calculator.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+ZakatCycle cycle({
+  required double due,
+  double paid = 0,
+  DateTime? closedAt,
+  DateTime? hawlDate,
+}) {
+  return ZakatCycle(
+    id: 'c-$due-$paid-$closedAt',
+    ownerType: ZakatOwnerType.wealth,
+    ownerId: 'owner',
+    hawlDate: hawlDate ?? DateTime(2024, 6, 21),
+    balanceAtHawl: due / 0.025,
+    zakatDue: due,
+    totalPaid: paid,
+    closedAt: closedAt,
+  );
+}
+
 WealthEntry asset({
   required double balance,
   required DateTime hawlDate,
-  DateTime? paidAt,
+  List<ZakatCycle> cycles = const [],
 }) {
   return WealthEntry(
     id: 'a-$balance-$hawlDate',
@@ -19,7 +38,7 @@ WealthEntry asset({
     hawlDate: hawlDate,
     zakatAmount: ZakatCalculator.calculateZakat(balance),
     lastUpdated: DateTime(2020, 1, 1),
-    paidAt: paidAt,
+    cycles: cycles,
   );
 }
 
@@ -70,18 +89,20 @@ void main() {
 
     EntryStatus status(
       DateTime now, {
-      DateTime? paidAt,
+      List<ZakatCycle> cycles = const [],
       double balance = 1000,
       int reminderDays = 30,
     }) {
       return ZakatCalculator.calculateStatus(
         hawlDate: hawl,
-        paidAt: paidAt,
+        cycles: cycles,
         balance: balance,
         now: now,
         reminderDays: reminderDays,
       );
     }
+
+    final settled = cycle(due: 25, paid: 25, closedAt: DateTime(2024, 6, 25));
 
     test('not due before the reminder window', () {
       expect(status(DateTime(2025, 5, 10)), EntryStatus.notDue);
@@ -105,19 +126,34 @@ void main() {
       expect(status(DateTime(2025, 6, 5), reminderDays: 3), EntryStatus.notDue);
     });
 
-    test('paid lasts only until the next hawl comes close', () {
-      final paidAt = DateTime(2024, 6, 25);
-      expect(status(DateTime(2025, 1, 1), paidAt: paidAt), EntryStatus.paid);
-      expect(status(DateTime(2025, 6, 1), paidAt: paidAt), EntryStatus.soon);
-      expect(status(DateTime(2025, 6, 10), paidAt: paidAt), EntryStatus.due);
+    test('an unsettled cycle is due, whatever the next hawl date says', () {
+      expect(status(DateTime(2025, 1, 1), cycles: [cycle(due: 25)]), EntryStatus.due);
     });
 
-    test('an empty entry never becomes due', () {
-      expect(status(DateTime(2025, 7, 1), balance: 0), EntryStatus.notDue);
+    test('an unsettled cycle with a payment is partially paid', () {
       expect(
-        status(DateTime(2025, 7, 1), balance: 0, paidAt: DateTime(2025, 6, 10)),
-        EntryStatus.paid,
+        status(DateTime(2025, 1, 1), cycles: [cycle(due: 25, paid: 10)]),
+        EntryStatus.partiallyPaid,
       );
+    });
+
+    test('one settled and one unsettled cycle is still due', () {
+      expect(
+        status(DateTime(2025, 1, 1), cycles: [settled, cycle(due: 30)]),
+        EntryStatus.due,
+      );
+    });
+
+    test('paid lasts only until the next hawl comes close', () {
+      expect(status(DateTime(2025, 1, 1), cycles: [settled]), EntryStatus.paid);
+      expect(status(DateTime(2025, 6, 1), cycles: [settled]), EntryStatus.soon);
+      expect(status(DateTime(2025, 6, 10), cycles: [settled]), EntryStatus.due);
+    });
+
+    test('an empty entry never becomes due, but a passed hawl stays owed', () {
+      expect(status(DateTime(2025, 7, 1), balance: 0), EntryStatus.notDue);
+      expect(status(DateTime(2025, 7, 1), balance: 0, cycles: [settled]), EntryStatus.paid);
+      expect(status(DateTime(2025, 7, 1), balance: 0, cycles: [cycle(due: 25)]), EntryStatus.due);
     });
   });
 
@@ -125,20 +161,31 @@ void main() {
     test('counts and totals by status', () {
       final now = DateTime(2025, 6, 10);
       final summary = ZakatSummary.fromEntries([
-        asset(balance: 1000, hawlDate: DateTime(2025, 6, 1)), // due
-        asset(balance: 2000, hawlDate: DateTime(2025, 6, 20)), // soon
-        asset(balance: 4000, hawlDate: DateTime(2026, 1, 1)), // not due
-        asset(balance: 8000, hawlDate: DateTime(2026, 1, 1), paidAt: DateTime(2025, 2, 1)), // paid
+        // due: a passed hawl owes 25
+        asset(balance: 1000, hawlDate: DateTime(2026, 5, 20), cycles: [cycle(due: 25)]),
+        // partially paid: 20 of 50
+        asset(balance: 2000, hawlDate: DateTime(2026, 5, 20), cycles: [cycle(due: 50, paid: 20)]),
+        // due soon: estimate of 100 for the coming hawl
+        asset(balance: 4000, hawlDate: DateTime(2025, 6, 20)),
+        // not due
+        asset(balance: 8000, hawlDate: DateTime(2026, 1, 1)),
+        // paid
+        asset(
+          balance: 16000,
+          hawlDate: DateTime(2026, 1, 1),
+          cycles: [cycle(due: 400, paid: 400, closedAt: DateTime(2025, 2, 1))],
+        ),
       ], now);
 
-      expect(summary.totalEntries, 4);
+      expect(summary.totalEntries, 5);
       expect(summary.dueCount, 1);
+      expect(summary.partiallyPaidCount, 1);
       expect(summary.soonCount, 1);
       expect(summary.notDueCount, 1);
       expect(summary.paidCount, 1);
-      expect(summary.pendingTotal, 25 + 50);
-      expect(summary.paidTotal, 200);
-      expect(summary.totalBalance, 15000);
+      expect(summary.pendingTotal, 25 + 30 + 100);
+      expect(summary.paidTotal, 20 + 400);
+      expect(summary.totalBalance, 31000);
     });
 
     test('summaries add up', () {

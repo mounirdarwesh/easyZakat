@@ -1,6 +1,9 @@
 import 'package:easyzakat/data/database/database_helper.dart';
 import 'package:easyzakat/data/models/enums.dart';
 import 'package:easyzakat/data/repositories/entries_repository.dart';
+import 'package:easyzakat/data/repositories/wealth_repository.dart';
+import 'package:easyzakat/data/repositories/zakat_cycles_repository.dart';
+import 'package:easyzakat/data/models/zakat_cycle.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
@@ -306,5 +309,104 @@ void main() {
 
     await repository.deleteEntry('jan');
     expect(await testDb.helper.getAllIncomeHistory(), isEmpty);
+  });
+
+  test('v6 paid entries become settled zakat cycles with one payment', () async {
+    await seed(6, (db) async {
+      await db.execute(_v5IncomeEntries);
+      await db.execute("""
+        CREATE TABLE income_history (
+          id TEXT PRIMARY KEY,
+          income_category_id TEXT NOT NULL,
+          type TEXT NOT NULL,
+          amount REAL NOT NULL,
+          received_date TEXT NOT NULL,
+          notes TEXT,
+          FOREIGN KEY (income_category_id) REFERENCES income_entries (id) ON DELETE CASCADE
+        )
+      """);
+      await db.execute("""
+        CREATE TABLE settings (
+          id INTEGER PRIMARY KEY CHECK (id = 1),
+          hawl_days INTEGER NOT NULL DEFAULT 354,
+          default_currency TEXT NOT NULL DEFAULT 'EUR',
+          reminder_days_before INTEGER NOT NULL DEFAULT 30,
+          use_hijri_calendar INTEGER NOT NULL DEFAULT 0,
+          auto_transfer_income_to_bank INTEGER NOT NULL DEFAULT 0,
+          language_code TEXT NOT NULL DEFAULT 'en'
+        )
+      """);
+      await db.insert('settings', {'id': 1, 'hawl_days': 354});
+      await db.execute(_wealthEntries);
+      await db.execute(_wealthHistory);
+
+      Map<String, Object?> incomeRow(String id, int month, double balance, double zakat, {String? paidAt, required String hawl}) => {
+            'id': id,
+            'month_number': month,
+            'month_name': 'Month $month',
+            'current_balance': balance,
+            'date_first_received': '2020-01-05T00:00:00.000',
+            'last_updated': '2020-01-05T00:00:00.000',
+            'currency': 'EUR',
+            'hawl_date': hawl,
+            'zakat_amount': zakat,
+            'paid_at': paidAt,
+          };
+
+      // Paid: the stored hawl date is already the one after the paid hawl
+      await db.insert('income_entries',
+          incomeRow('paid', 1, 1000, 25, paidAt: '2090-02-01T00:00:00.000', hawl: '2090-12-21T00:00:00.000'));
+      // Paid and then emptied by a transfer to a bank account
+      await db.insert('income_entries',
+          incomeRow('emptied', 2, 0, 50, paidAt: '2090-03-01T00:00:00.000', hawl: '2090-12-21T00:00:00.000'));
+      // Never paid, hawl far in the future
+      await db.insert('income_entries', incomeRow('unpaid', 3, 400, 10, hawl: '2090-12-21T00:00:00.000'));
+
+      await db.insert('wealth_entries', {
+        'id': 'gold',
+        'name': 'Gold',
+        'type': 'gold',
+        'current_balance': 4000,
+        'currency': 'EUR',
+        'date_acquired': '2020-01-01T00:00:00.000',
+        'hawl_date': '2090-12-21T00:00:00.000',
+        'zakat_amount': 100,
+        'last_updated': '2020-01-01T00:00:00.000',
+        'paid_at': '2090-01-15T00:00:00.000',
+      });
+    });
+
+    final incomeEntries = await EntriesRepository(testDb.helper).getAllEntries();
+    final paid = incomeEntries.singleWhere((e) => e.id == 'paid');
+    final emptied = incomeEntries.singleWhere((e) => e.id == 'emptied');
+    final unpaid = incomeEntries.singleWhere((e) => e.id == 'unpaid');
+    final gold = (await WealthRepository(testDb.helper).getEntry('gold'))!;
+    final now = DateTime(2090, 6, 1);
+
+    // One settled cycle for the hawl that was paid, 354 days before the stored one
+    expect(paid.cycles, hasLength(1));
+    expect(paid.cycles.single.isOpen, isFalse);
+    expect(paid.cycles.single.hawlDate, DateTime(2090, 1, 1));
+    expect(paid.cycles.single.zakatDue, 25);
+    expect(paid.totalZakatPaid, 25);
+    expect(paid.lastPaidAt, DateTime(2090, 2, 1));
+    expect(paid.hawlDate, DateTime(2090, 12, 21));
+    expect(paid.getStatus(now), EntryStatus.paid);
+
+    // The emptied category keeps what was paid, but estimates nothing now
+    expect(emptied.totalZakatPaid, 50);
+    expect(emptied.zakatAmount, 0);
+    expect(emptied.getStatus(now), EntryStatus.paid);
+
+    expect(unpaid.cycles, isEmpty);
+    expect(unpaid.getStatus(now), EntryStatus.notDue);
+
+    expect(gold.cycles.single.zakatDue, 100);
+    expect(gold.getStatus(now), EntryStatus.paid);
+
+    final payments = await ZakatCyclesRepository(testDb.helper).getPayments(ZakatOwnerType.income, 'paid');
+    expect(payments.single.amount, 25);
+    expect(payments.single.notes, 'Migrated from v6');
+    expect(await foreignKeyViolations(), isEmpty);
   });
 }

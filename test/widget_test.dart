@@ -42,6 +42,9 @@ void main() {
     expect(find.byType(EntryCard), findsOneWidget);
     expect(find.text('March'), findsOneWidget);
     expect(find.textContaining('1000.00'), findsOneWidget);
+    // Nothing is owed yet, so the card shows the estimate and offers to pay early
+    expect(find.textContaining('25.00'), findsOneWidget);
+    expect(find.text('Pay Zakat'), findsOneWidget);
 
     await tester.pumpWidget(const SizedBox());
     await tester.runAsync(testDb.dispose);
