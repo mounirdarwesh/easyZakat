@@ -5,14 +5,17 @@ import 'package:share_plus/share_plus.dart';
 import 'package:intl/intl.dart';
 import '../data/models/income_entry.dart';
 import '../data/models/wealth_entry.dart';
-import '../data/models/enums.dart';
+import 'zakat_calculator.dart';
 
 /// Service for exporting data to CSV
 class ExportService {
   static final _dateFormat = DateFormat('yyyy-MM-dd');
 
   /// Export monthly income categories to CSV file and share
-  static Future<void> exportToCSV(List<IncomeEntry> entries) async {
+  static Future<void> exportToCSV(
+    List<IncomeEntry> entries, {
+    int reminderDays = ZakatCalculator.defaultReminderDays,
+  }) async {
     // Create CSV data
     final List<List<dynamic>> rows = [
       // Header row
@@ -43,7 +46,7 @@ class ExportService {
         _dateFormat.format(entry.lastUpdated),
         _dateFormat.format(entry.hawlDate),
         entry.zakatAmount.toStringAsFixed(2),
-        entry.getStatus(now).label,
+        entry.getStatus(now, reminderDays: reminderDays).label,
         entry.paidAt != null ? _dateFormat.format(entry.paidAt!) : '',
         entry.notes ?? '',
       ]);
@@ -68,7 +71,10 @@ class ExportService {
   }
 
   /// Export wealth entries to CSV file and share
-  static Future<void> exportWealthToCSV(List<WealthEntry> entries) async {
+  static Future<void> exportWealthToCSV(
+    List<WealthEntry> entries, {
+    int reminderDays = ZakatCalculator.defaultReminderDays,
+  }) async {
     // Create CSV data
     final List<List<dynamic>> rows = [
       // Header row
@@ -99,7 +105,7 @@ class ExportService {
         _dateFormat.format(entry.hawlDate),
         entry.zakatAmount.toStringAsFixed(2),
         _dateFormat.format(entry.lastUpdated),
-        entry.getStatus(now).label,
+        entry.getStatus(now, reminderDays: reminderDays).label,
         entry.paidAt != null ? _dateFormat.format(entry.paidAt!) : '',
         entry.notes ?? '',
       ]);
@@ -121,39 +127,5 @@ class ExportService {
       subject: 'Wealth Tracker Export - $timestamp',
       text: 'Exported ${entries.length} wealth assets',
     );
-  }
-
-  /// Get export summary text
-  static String getExportSummary(List<IncomeEntry> entries) {
-    final now = DateTime.now();
-    int due = 0;
-    int soon = 0;
-    int paid = 0;
-    int notDue = 0;
-
-    for (final entry in entries) {
-      switch (entry.getStatus(now)) {
-        case EntryStatus.due:
-          due++;
-          break;
-        case EntryStatus.soon:
-          soon++;
-          break;
-        case EntryStatus.paid:
-          paid++;
-          break;
-        case EntryStatus.notDue:
-          notDue++;
-          break;
-      }
-    }
-
-    return '''
-Total Entries: ${entries.length}
-Due Now: $due
-Due Soon: $soon
-Not Due: $notDue
-Paid: $paid
-''';
   }
 }

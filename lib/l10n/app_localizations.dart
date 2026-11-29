@@ -931,6 +931,48 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'No data available'**
   String get noDataAvailable;
+
+  /// No description provided for @hawl.
+  ///
+  /// In en, this message translates to:
+  /// **'Hawl'**
+  String get hawl;
+
+  /// No description provided for @zakat.
+  ///
+  /// In en, this message translates to:
+  /// **'Zakat'**
+  String get zakat;
+
+  /// No description provided for @markPaid.
+  ///
+  /// In en, this message translates to:
+  /// **'Mark Paid'**
+  String get markPaid;
+
+  /// No description provided for @paidOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Paid on {date}'**
+  String paidOn(String date);
+
+  /// No description provided for @lastUpdated.
+  ///
+  /// In en, this message translates to:
+  /// **'Updated'**
+  String get lastUpdated;
+
+  /// No description provided for @transferredToBank.
+  ///
+  /// In en, this message translates to:
+  /// **'Transferred to bank'**
+  String get transferredToBank;
+
+  /// No description provided for @depositAdded.
+  ///
+  /// In en, this message translates to:
+  /// **'Deposit added'**
+  String get depositAdded;
 }
 
 class _AppLocalizationsDelegate

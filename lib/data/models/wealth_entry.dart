@@ -1,16 +1,21 @@
 import 'enums.dart';
+import 'zakat_summary.dart';
 
 /// Represents a wealth asset with its zakat calculation
-class WealthEntry {
+class WealthEntry with ZakatTrackable {
   final String id;
   final String name;
   final WealthType type;
+  @override
   final double currentBalance;
   final Currency currency;
   final DateTime dateAcquired;
+  @override
   final DateTime hawlDate;
+  @override
   final double zakatAmount;
   final DateTime lastUpdated;
+  @override
   final DateTime? paidAt;
   final String? notes;
 
@@ -28,23 +33,6 @@ class WealthEntry {
     this.notes,
   });
 
-  /// Calculate zakat status based on current date
-  EntryStatus getStatus(DateTime now) {
-    if (paidAt != null) return EntryStatus.paid;
-
-    final daysUntilHawl = hawlDate.difference(now).inDays;
-
-    if (daysUntilHawl < 0) return EntryStatus.due;
-    if (daysUntilHawl <= 30) return EntryStatus.soon;
-    return EntryStatus.notDue;
-  }
-
-  /// Check if entry is due (past hawl date and not paid)
-  bool isDue(DateTime now) => getStatus(now) == EntryStatus.due;
-
-  /// Check if entry is paid
-  bool get isPaid => paidAt != null;
-
   /// Copy with method for immutability
   WealthEntry copyWith({
     String? id,
@@ -57,6 +45,7 @@ class WealthEntry {
     double? zakatAmount,
     DateTime? lastUpdated,
     DateTime? paidAt,
+    bool clearPaidAt = false,
     String? notes,
   }) {
     return WealthEntry(
@@ -69,7 +58,7 @@ class WealthEntry {
       hawlDate: hawlDate ?? this.hawlDate,
       zakatAmount: zakatAmount ?? this.zakatAmount,
       lastUpdated: lastUpdated ?? this.lastUpdated,
-      paidAt: paidAt ?? this.paidAt,
+      paidAt: clearPaidAt ? null : (paidAt ?? this.paidAt),
       notes: notes ?? this.notes,
     );
   }

@@ -3,12 +3,18 @@ import 'package:intl/intl.dart';
 import '../data/models/wealth_entry.dart';
 import '../data/models/enums.dart';
 import 'status_badge.dart';
+import '../services/zakat_calculator.dart';
+import '../l10n/app_localizations.dart';
+import '../l10n/l10n_extensions.dart';
 
 /// Card widget for displaying a wealth entry
 class WealthCard extends StatelessWidget {
   final WealthEntry entry;
   final VoidCallback? onTap;
   final VoidCallback? onMarkPaid;
+
+  /// "Due soon" window in days, from settings
+  final int reminderDays;
   final VoidCallback? onUpdateBalance;
 
   const WealthCard({
@@ -16,6 +22,7 @@ class WealthCard extends StatelessWidget {
     required this.entry,
     this.onTap,
     this.onMarkPaid,
+    this.reminderDays = ZakatCalculator.defaultReminderDays,
     this.onUpdateBalance,
   });
 
@@ -23,7 +30,8 @@ class WealthCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final dateFormat = DateFormat('dd MMM yyyy');
-    final status = entry.getStatus(DateTime.now());
+    final l10n = AppLocalizations.of(context)!;
+    final status = entry.getStatus(DateTime.now(), reminderDays: reminderDays);
 
     return Card(
       elevation: 1,
@@ -60,7 +68,7 @@ class WealthCard extends StatelessWidget {
                       borderRadius: BorderRadius.circular(8),
                     ),
                     child: Text(
-                      entry.type.label,
+                      l10n.wealthTypeLabel(entry.type),
                       style: TextStyle(
                         color: theme.colorScheme.onPrimaryContainer,
                         fontSize: 12,
@@ -84,7 +92,7 @@ class WealthCard extends StatelessWidget {
 
               // Last Updated
               Text(
-                'Updated: ${dateFormat.format(entry.lastUpdated)}',
+                '${l10n.lastUpdated}: ${dateFormat.format(entry.lastUpdated)}',
                 style: theme.textTheme.bodySmall?.copyWith(
                   color: theme.colorScheme.onSurface.withValues(alpha: 0.5),
                   fontSize: 11,
@@ -98,14 +106,14 @@ class WealthCard extends StatelessWidget {
                   Icon(Icons.event, size: 16, color: theme.colorScheme.onSurface.withValues(alpha: 0.5)),
                   const SizedBox(width: 4),
                   Text(
-                    'Hawl: ${dateFormat.format(entry.hawlDate)}',
+                    '${l10n.hawl}: ${dateFormat.format(entry.hawlDate)}',
                     style: theme.textTheme.bodySmall?.copyWith(
                       color: theme.colorScheme.onSurface.withValues(alpha: 0.7),
                     ),
                   ),
                   const Spacer(),
                   Text(
-                    'Zakat: ${entry.currency.symbol}${entry.zakatAmount.toStringAsFixed(2)}',
+                    '${l10n.zakat}: ${entry.currency.symbol}${entry.zakatAmount.toStringAsFixed(2)}',
                     style: theme.textTheme.bodySmall?.copyWith(
                       color: const Color(0xFFF59E0B),
                       fontWeight: FontWeight.w600,
@@ -127,7 +135,7 @@ class WealthCard extends StatelessWidget {
                         TextButton.icon(
                           onPressed: onUpdateBalance,
                           icon: const Icon(Icons.sync, size: 16),
-                          label: const Text('Update'),
+                          label: Text(l10n.update),
                           style: TextButton.styleFrom(
                             foregroundColor: theme.colorScheme.primary,
                             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
@@ -137,15 +145,15 @@ class WealthCard extends StatelessWidget {
                         TextButton.icon(
                           onPressed: onMarkPaid,
                           icon: const Icon(Icons.check, size: 16),
-                          label: const Text('Mark Paid'),
+                          label: Text(l10n.markPaid),
                           style: TextButton.styleFrom(
                             foregroundColor: const Color(0xFF22C55E),
                             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
                           ),
                         ),
-                      if (status == EntryStatus.paid)
+                      if (status == EntryStatus.paid && entry.paidAt != null)
                         Text(
-                          'Paid on ${dateFormat.format(entry.paidAt!)}',
+                          l10n.paidOn(dateFormat.format(entry.paidAt!)),
                           style: theme.textTheme.bodySmall?.copyWith(
                             color: const Color(0xFF22C55E),
                             fontWeight: FontWeight.w500,

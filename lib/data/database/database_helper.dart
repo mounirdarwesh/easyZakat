@@ -11,73 +11,134 @@ import '../models/wealth_history.dart';
 
 /// SQLite database helper for zakat tracker
 class DatabaseHelper {
-  static DatabaseHelper? _instance;
-  static Database? _database;
+  /// Current schema version
+  static const int schemaVersion = 6;
 
-  DatabaseHelper._();
+  static final DatabaseHelper _instance = DatabaseHelper._();
 
-  factory DatabaseHelper() {
-    _instance ??= DatabaseHelper._();
-    return _instance!;
-  }
+  final String? _path;
+  final DatabaseFactory? _factory;
+  Future<Database>? _database;
 
-  Future<Database> get database async {
-    if (_database != null) return _database!;
-    _database = await _initDatabase();
-    return _database!;
-  }
+  DatabaseHelper._()
+      : _path = null,
+        _factory = null;
+
+  /// The app-wide instance, stored in the application documents directory
+  factory DatabaseHelper() => _instance;
+
+  /// A separate instance on an explicit database file. Used by tests.
+  DatabaseHelper.withPath(String path, {required DatabaseFactory factory})
+      : _path = path,
+        _factory = factory;
+
+  Future<Database> get database => _database ??= _initDatabase();
 
   Future<Database> _initDatabase() async {
-    // Initialize FFI for desktop platforms
-    if (Platform.isWindows || Platform.isLinux || Platform.isMacOS) {
-      sqfliteFfiInit();
-      databaseFactory = databaseFactoryFfi;
+    var factory = _factory;
+    if (factory == null) {
+      // Initialize FFI for desktop platforms
+      if (Platform.isWindows || Platform.isLinux || Platform.isMacOS) {
+        sqfliteFfiInit();
+        databaseFactory = databaseFactoryFfi;
+      }
+      factory = databaseFactory;
     }
 
-    final directory = await getApplicationDocumentsDirectory();
-    final path = join(directory.path, 'zakat_tracker.db');
+    var path = _path;
+    if (path == null) {
+      final directory = await getApplicationDocumentsDirectory();
+      path = join(directory.path, 'zakat_tracker.db');
+    }
 
-    return await openDatabase(
+    return await factory.openDatabase(
       path,
-      version: 5,
-      onCreate: _createTables,
-      onUpgrade: _upgradeTables,
-      onOpen: (db) async {
-        await _insertDefaultSettings(db);
-      },
+      options: OpenDatabaseOptions(
+        version: schemaVersion,
+        onConfigure: (db) async {
+          // SQLite ignores ON DELETE CASCADE unless this is switched on
+          // for every connection.
+          await db.execute('PRAGMA foreign_keys = ON');
+        },
+        onCreate: _createTables,
+        onUpgrade: _upgradeTables,
+        onOpen: (db) async {
+          await _insertDefaultSettings(db);
+        },
+      ),
     );
   }
 
-  Future<void> _createTables(Database db, int version) async {
-    // Create income_entries table (monthly categories)
-    await db.execute('''
-      CREATE TABLE income_entries (
-        id TEXT PRIMARY KEY,
-        month_number INTEGER NOT NULL,
-        month_name TEXT NOT NULL,
-        current_balance REAL NOT NULL,
-        date_first_received TEXT NOT NULL,
-        last_updated TEXT NOT NULL,
-        currency TEXT NOT NULL,
-        hawl_date TEXT NOT NULL,
-        zakat_amount REAL NOT NULL,
-        paid_at TEXT,
-        notes TEXT
-      )
-    ''');
+  /// Run several writes as one unit: either all of them are stored or none.
+  ///
+  /// Inside [action], pass the transaction as `txn` to every helper or
+  /// repository call. Calls without it wait for the transaction to finish
+  /// and deadlock.
+  Future<T> transaction<T>(Future<T> Function(Transaction txn) action) async {
+    final db = await database;
+    return db.transaction(action);
+  }
 
-    // Create income_history table
-    await db.execute('''
-      CREATE TABLE income_history (
-        id TEXT PRIMARY KEY,
-        income_category_id TEXT NOT NULL,
-        type TEXT NOT NULL,
-        amount REAL NOT NULL,
-        received_date TEXT NOT NULL,
-        notes TEXT,
-        FOREIGN KEY (income_category_id) REFERENCES income_entries (id) ON DELETE CASCADE
-      )
-    ''');
+  static const String _createIncomeEntriesSql = '''
+    CREATE TABLE income_entries (
+      id TEXT PRIMARY KEY,
+      month_number INTEGER NOT NULL,
+      month_name TEXT NOT NULL,
+      current_balance REAL NOT NULL,
+      date_first_received TEXT NOT NULL,
+      last_updated TEXT NOT NULL,
+      currency TEXT NOT NULL,
+      hawl_date TEXT NOT NULL,
+      zakat_amount REAL NOT NULL,
+      paid_at TEXT,
+      notes TEXT
+    )
+  ''';
+
+  static String _createIncomeHistorySql(String tableName) => '''
+    CREATE TABLE $tableName (
+      id TEXT PRIMARY KEY,
+      income_category_id TEXT NOT NULL,
+      type TEXT NOT NULL,
+      amount REAL NOT NULL,
+      received_date TEXT NOT NULL,
+      notes TEXT,
+      FOREIGN KEY (income_category_id) REFERENCES income_entries (id) ON DELETE CASCADE
+    )
+  ''';
+
+  static const String _createWealthEntriesSql = '''
+    CREATE TABLE wealth_entries (
+      id TEXT PRIMARY KEY,
+      name TEXT NOT NULL,
+      type TEXT NOT NULL,
+      current_balance REAL NOT NULL,
+      currency TEXT NOT NULL,
+      date_acquired TEXT NOT NULL,
+      hawl_date TEXT NOT NULL,
+      zakat_amount REAL NOT NULL,
+      last_updated TEXT NOT NULL,
+      paid_at TEXT,
+      notes TEXT
+    )
+  ''';
+
+  static const String _createWealthHistorySql = '''
+    CREATE TABLE wealth_history (
+      id TEXT PRIMARY KEY,
+      wealth_entry_id TEXT NOT NULL,
+      previous_balance REAL NOT NULL,
+      new_balance REAL NOT NULL,
+      changed_at TEXT NOT NULL,
+      notes TEXT,
+      FOREIGN KEY (wealth_entry_id) REFERENCES wealth_entries (id) ON DELETE CASCADE
+    )
+  ''';
+
+  Future<void> _createTables(Database db, int version) async {
+    // Monthly income categories and their deposits
+    await db.execute(_createIncomeEntriesSql);
+    await db.execute(_createIncomeHistorySql('income_history'));
 
     // Create settings table
     await db.execute('''
@@ -92,78 +153,18 @@ class DatabaseHelper {
       )
     ''');
 
-    // Create wealth_entries table
-    await db.execute('''
-      CREATE TABLE wealth_entries (
-        id TEXT PRIMARY KEY,
-        name TEXT NOT NULL,
-        type TEXT NOT NULL,
-        current_balance REAL NOT NULL,
-        currency TEXT NOT NULL,
-        date_acquired TEXT NOT NULL,
-        hawl_date TEXT NOT NULL,
-        zakat_amount REAL NOT NULL,
-        last_updated TEXT NOT NULL,
-        paid_at TEXT,
-        notes TEXT
-      )
-    ''');
+    // Wealth assets and their balance changes
+    await db.execute(_createWealthEntriesSql);
+    await db.execute(_createWealthHistorySql);
 
-    // Create wealth_history table
-    await db.execute('''
-      CREATE TABLE wealth_history (
-        id TEXT PRIMARY KEY,
-        wealth_entry_id TEXT NOT NULL,
-        previous_balance REAL NOT NULL,
-        new_balance REAL NOT NULL,
-        changed_at TEXT NOT NULL,
-        notes TEXT,
-        FOREIGN KEY (wealth_entry_id) REFERENCES wealth_entries (id) ON DELETE CASCADE
-      )
-    ''');
-
-    // Insert default settings
-    await db.insert('settings', {
-      'id': 1,
-      'hawl_days': 354,
-      'default_currency': 'EUR',
-      'reminder_days_before': 30,
-      'use_hijri_calendar': 0,
-      'auto_transfer_income_to_bank': 0,
-      'language_code': 'en',
-    });
+    await _insertDefaultSettings(db);
   }
 
   Future<void> _upgradeTables(Database db, int oldVersion, int newVersion) async {
     if (oldVersion < 2) {
       // Add wealth tracking tables
-      await db.execute('''
-        CREATE TABLE wealth_entries (
-          id TEXT PRIMARY KEY,
-          name TEXT NOT NULL,
-          type TEXT NOT NULL,
-          current_balance REAL NOT NULL,
-          currency TEXT NOT NULL,
-          date_acquired TEXT NOT NULL,
-          hawl_date TEXT NOT NULL,
-          zakat_amount REAL NOT NULL,
-          last_updated TEXT NOT NULL,
-          paid_at TEXT,
-          notes TEXT
-        )
-      ''');
-
-      await db.execute('''
-        CREATE TABLE wealth_history (
-          id TEXT PRIMARY KEY,
-          wealth_entry_id TEXT NOT NULL,
-          previous_balance REAL NOT NULL,
-          new_balance REAL NOT NULL,
-          changed_at TEXT NOT NULL,
-          notes TEXT,
-          FOREIGN KEY (wealth_entry_id) REFERENCES wealth_entries (id) ON DELETE CASCADE
-        )
-      ''');
+      await db.execute(_createWealthEntriesSql);
+      await db.execute(_createWealthHistorySql);
     }
 
     if (oldVersion < 3) {
@@ -184,66 +185,24 @@ class DatabaseHelper {
       // Migrate from one-time income entries to monthly recurring categories
       await _migrateToMonthlyIncome(db);
     }
+
+    if (oldVersion < 6) {
+      await _repairHistoryTables(db);
+    }
   }
 
   /// Migrate income entries from one-time entries to monthly categories
   Future<void> _migrateToMonthlyIncome(Database db) async {
-    // Create income_history table
-    await db.execute('''
-      CREATE TABLE income_history (
-        id TEXT PRIMARY KEY,
-        income_category_id TEXT NOT NULL,
-        type TEXT NOT NULL,
-        amount REAL NOT NULL,
-        received_date TEXT NOT NULL,
-        notes TEXT,
-        FOREIGN KEY (income_category_id) REFERENCES income_entries (id) ON DELETE CASCADE
-      )
-    ''');
-
     // Get all existing income entries
     final oldEntries = await db.query('income_entries');
 
-    if (oldEntries.isEmpty) {
-      // No data to migrate, just recreate the table
-      await db.execute('DROP TABLE income_entries');
-      await db.execute('''
-        CREATE TABLE income_entries (
-          id TEXT PRIMARY KEY,
-          month_number INTEGER NOT NULL,
-          month_name TEXT NOT NULL,
-          current_balance REAL NOT NULL,
-          date_first_received TEXT NOT NULL,
-          last_updated TEXT NOT NULL,
-          currency TEXT NOT NULL,
-          hawl_date TEXT NOT NULL,
-          zakat_amount REAL NOT NULL,
-          paid_at TEXT,
-          notes TEXT
-        )
-      ''');
-      return;
-    }
-
-    // Rename old table
+    // Replace the old table. income_history is created only after the new
+    // income_entries exists: SQLite rewrites foreign keys when a table is
+    // renamed, so creating it earlier would leave it pointing at the old,
+    // dropped table.
     await db.execute('ALTER TABLE income_entries RENAME TO income_entries_old');
-
-    // Create new income_entries table
-    await db.execute('''
-      CREATE TABLE income_entries (
-        id TEXT PRIMARY KEY,
-        month_number INTEGER NOT NULL,
-        month_name TEXT NOT NULL,
-        current_balance REAL NOT NULL,
-        date_first_received TEXT NOT NULL,
-        last_updated TEXT NOT NULL,
-        currency TEXT NOT NULL,
-        hawl_date TEXT NOT NULL,
-        zakat_amount REAL NOT NULL,
-        paid_at TEXT,
-        notes TEXT
-      )
-    ''');
+    await db.execute(_createIncomeEntriesSql);
+    await db.execute(_createIncomeHistorySql('income_history'));
 
     // Group old entries by month and migrate
     final monthGroups = <int, List<Map<String, dynamic>>>{};
@@ -333,6 +292,31 @@ class DatabaseHelper {
     await db.execute('DROP TABLE income_entries_old');
   }
 
+  /// v6: make the history tables safe to use with foreign keys switched on.
+  ///
+  /// Databases that went through the v5 migration can have an income_history
+  /// table whose foreign key points at the dropped income_entries_old table,
+  /// which makes every insert fail once foreign keys are enforced. The table
+  /// is rebuilt with the correct reference. History rows whose entry was
+  /// deleted while cascades were not enforced are dropped on the way.
+  Future<void> _repairHistoryTables(Database db) async {
+    await db.execute('DROP TABLE IF EXISTS income_history_new');
+    await db.execute(_createIncomeHistorySql('income_history_new'));
+    await db.execute('''
+      INSERT INTO income_history_new (id, income_category_id, type, amount, received_date, notes)
+      SELECT id, income_category_id, type, amount, received_date, notes
+      FROM income_history
+      WHERE income_category_id IN (SELECT id FROM income_entries)
+    ''');
+    await db.execute('DROP TABLE income_history');
+    await db.execute('ALTER TABLE income_history_new RENAME TO income_history');
+
+    await db.execute('''
+      DELETE FROM wealth_history
+      WHERE wealth_entry_id NOT IN (SELECT id FROM wealth_entries)
+    ''');
+  }
+
   Future<void> _insertDefaultSettings(Database db) async {
     final result = await db.query('settings', where: 'id = 1');
     if (result.isEmpty) {
@@ -348,30 +332,33 @@ class DatabaseHelper {
     }
   }
 
+  // Every operation below takes an optional [txn]. Pass it when the call is
+  // part of a transaction() block.
+
   // Income Entries CRUD operations
 
-  Future<List<IncomeEntry>> getAllEntries() async {
-    final db = await database;
+  Future<List<IncomeEntry>> getAllEntries({DatabaseExecutor? txn}) async {
+    final db = txn ?? await database;
     final results = await db.query('income_entries', orderBy: 'date_first_received DESC');
 
     return results.map((row) => IncomeEntry.fromMap(row)).toList();
   }
 
-  Future<IncomeEntry?> getEntry(String id) async {
-    final db = await database;
+  Future<IncomeEntry?> getEntry(String id, {DatabaseExecutor? txn}) async {
+    final db = txn ?? await database;
     final results = await db.query('income_entries', where: 'id = ?', whereArgs: [id]);
 
     if (results.isEmpty) return null;
     return IncomeEntry.fromMap(results.first);
   }
 
-  Future<void> insertEntry(IncomeEntry entry) async {
-    final db = await database;
+  Future<void> insertEntry(IncomeEntry entry, {DatabaseExecutor? txn}) async {
+    final db = txn ?? await database;
     await db.insert('income_entries', entry.toMap(), conflictAlgorithm: ConflictAlgorithm.replace);
   }
 
-  Future<void> updateEntry(IncomeEntry entry) async {
-    final db = await database;
+  Future<void> updateEntry(IncomeEntry entry, {DatabaseExecutor? txn}) async {
+    final db = txn ?? await database;
     await db.update(
       'income_entries',
       entry.toMap(),
@@ -380,25 +367,15 @@ class DatabaseHelper {
     );
   }
 
-  Future<void> deleteEntry(String id) async {
-    final db = await database;
+  Future<void> deleteEntry(String id, {DatabaseExecutor? txn}) async {
+    final db = txn ?? await database;
     await db.delete('income_entries', where: 'id = ?', whereArgs: [id]);
-  }
-
-  Future<void> markAsPaid(String id, DateTime paidDate) async {
-    final db = await database;
-    await db.update(
-      'income_entries',
-      {'paid_at': paidDate.toIso8601String()},
-      where: 'id = ?',
-      whereArgs: [id],
-    );
   }
 
   // Settings operations
 
-  Future<AppSettings> getSettings() async {
-    final db = await database;
+  Future<AppSettings> getSettings({DatabaseExecutor? txn}) async {
+    final db = txn ?? await database;
     final results = await db.query('settings', where: 'id = 1');
 
     if (results.isEmpty) {
@@ -408,8 +385,8 @@ class DatabaseHelper {
     return AppSettings.fromMap(results.first);
   }
 
-  Future<void> updateSettings(AppSettings settings) async {
-    final db = await database;
+  Future<void> updateSettings(AppSettings settings, {DatabaseExecutor? txn}) async {
+    final db = txn ?? await database;
     await db.update(
       'settings',
       settings.toMap(),
@@ -419,28 +396,28 @@ class DatabaseHelper {
 
   // Wealth Entries CRUD operations
 
-  Future<List<WealthEntry>> getAllWealthEntries() async {
-    final db = await database;
+  Future<List<WealthEntry>> getAllWealthEntries({DatabaseExecutor? txn}) async {
+    final db = txn ?? await database;
     final results = await db.query('wealth_entries', orderBy: 'date_acquired DESC');
 
     return results.map((row) => WealthEntry.fromMap(row)).toList();
   }
 
-  Future<WealthEntry?> getWealthEntry(String id) async {
-    final db = await database;
+  Future<WealthEntry?> getWealthEntry(String id, {DatabaseExecutor? txn}) async {
+    final db = txn ?? await database;
     final results = await db.query('wealth_entries', where: 'id = ?', whereArgs: [id]);
 
     if (results.isEmpty) return null;
     return WealthEntry.fromMap(results.first);
   }
 
-  Future<void> insertWealthEntry(WealthEntry entry) async {
-    final db = await database;
+  Future<void> insertWealthEntry(WealthEntry entry, {DatabaseExecutor? txn}) async {
+    final db = txn ?? await database;
     await db.insert('wealth_entries', entry.toMap(), conflictAlgorithm: ConflictAlgorithm.replace);
   }
 
-  Future<void> updateWealthEntry(WealthEntry entry) async {
-    final db = await database;
+  Future<void> updateWealthEntry(WealthEntry entry, {DatabaseExecutor? txn}) async {
+    final db = txn ?? await database;
     await db.update(
       'wealth_entries',
       entry.toMap(),
@@ -449,25 +426,16 @@ class DatabaseHelper {
     );
   }
 
-  Future<void> deleteWealthEntry(String id) async {
-    final db = await database;
+  /// Deletes the asset. Its balance history goes with it (ON DELETE CASCADE).
+  Future<void> deleteWealthEntry(String id, {DatabaseExecutor? txn}) async {
+    final db = txn ?? await database;
     await db.delete('wealth_entries', where: 'id = ?', whereArgs: [id]);
-  }
-
-  Future<void> markWealthAsPaid(String id, DateTime paidDate) async {
-    final db = await database;
-    await db.update(
-      'wealth_entries',
-      {'paid_at': paidDate.toIso8601String()},
-      where: 'id = ?',
-      whereArgs: [id],
-    );
   }
 
   // Wealth History operations
 
-  Future<List<WealthHistory>> getWealthHistory(String wealthEntryId) async {
-    final db = await database;
+  Future<List<WealthHistory>> getWealthHistory(String wealthEntryId, {DatabaseExecutor? txn}) async {
+    final db = txn ?? await database;
     final results = await db.query(
       'wealth_history',
       where: 'wealth_entry_id = ?',
@@ -478,20 +446,23 @@ class DatabaseHelper {
     return results.map((row) => WealthHistory.fromMap(row)).toList();
   }
 
-  Future<void> insertWealthHistory(WealthHistory history) async {
-    final db = await database;
-    await db.insert('wealth_history', history.toMap(), conflictAlgorithm: ConflictAlgorithm.replace);
+  /// Balance changes of every asset, oldest first
+  Future<List<WealthHistory>> getAllWealthHistory({DatabaseExecutor? txn}) async {
+    final db = txn ?? await database;
+    final results = await db.query('wealth_history', orderBy: 'changed_at ASC');
+
+    return results.map((row) => WealthHistory.fromMap(row)).toList();
   }
 
-  Future<void> deleteWealthHistory(String wealthEntryId) async {
-    final db = await database;
-    await db.delete('wealth_history', where: 'wealth_entry_id = ?', whereArgs: [wealthEntryId]);
+  Future<void> insertWealthHistory(WealthHistory history, {DatabaseExecutor? txn}) async {
+    final db = txn ?? await database;
+    await db.insert('wealth_history', history.toMap(), conflictAlgorithm: ConflictAlgorithm.replace);
   }
 
   // Income History operations
 
-  Future<List<IncomeHistory>> getIncomeHistory(String incomeCategoryId) async {
-    final db = await database;
+  Future<List<IncomeHistory>> getIncomeHistory(String incomeCategoryId, {DatabaseExecutor? txn}) async {
+    final db = txn ?? await database;
     final results = await db.query(
       'income_history',
       where: 'income_category_id = ?',
@@ -502,19 +473,24 @@ class DatabaseHelper {
     return results.map((row) => IncomeHistory.fromMap(row)).toList();
   }
 
-  Future<void> insertIncomeHistory(IncomeHistory history) async {
-    final db = await database;
+  /// Deposits and transfers of every income category, oldest first
+  Future<List<IncomeHistory>> getAllIncomeHistory({DatabaseExecutor? txn}) async {
+    final db = txn ?? await database;
+    final results = await db.query('income_history', orderBy: 'received_date ASC');
+
+    return results.map((row) => IncomeHistory.fromMap(row)).toList();
+  }
+
+  Future<void> insertIncomeHistory(IncomeHistory history, {DatabaseExecutor? txn}) async {
+    final db = txn ?? await database;
     await db.insert('income_history', history.toMap(), conflictAlgorithm: ConflictAlgorithm.replace);
   }
 
-  Future<void> deleteIncomeHistory(String incomeCategoryId) async {
-    final db = await database;
-    await db.delete('income_history', where: 'income_category_id = ?', whereArgs: [incomeCategoryId]);
-  }
-
   Future<void> close() async {
-    final db = await database;
-    await db.close();
+    final pending = _database;
+    if (pending == null) return;
     _database = null;
+    final db = await pending;
+    await db.close();
   }
 }

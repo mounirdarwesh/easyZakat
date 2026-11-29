@@ -1,5 +1,19 @@
 import '../data/database/database_helper.dart';
+import '../data/models/income_history.dart';
 import '../data/models/net_worth_snapshot.dart';
+import '../data/models/wealth_entry.dart';
+import '../data/models/wealth_history.dart';
+
+/// Everything needed to rebuild past balances, loaded once
+class _BalanceData {
+  final List<IncomeHistory> incomeHistory;
+  final List<WealthEntry> wealthEntries;
+
+  /// Balance changes per wealth entry, oldest first
+  final Map<String, List<WealthHistory>> wealthHistory;
+
+  _BalanceData(this.incomeHistory, this.wealthEntries, this.wealthHistory);
+}
 
 /// Service for calculating historical balances from database records
 class BalanceCalculatorService {
@@ -7,62 +21,84 @@ class BalanceCalculatorService {
 
   BalanceCalculatorService(this._db);
 
-  /// Calculate total income balance at a specific date
-  /// Sums all income_history entries where received_date <= date
-  Future<double> calculateIncomeBalanceAt(DateTime date) async {
-    final allEntries = await _db.getAllEntries();
+  Future<_BalanceData> _load() async {
+    final incomeHistory = await _db.getAllIncomeHistory();
+    final wealthEntries = await _db.getAllWealthEntries();
+
+    final wealthHistory = <String, List<WealthHistory>>{};
+    for (final change in await _db.getAllWealthHistory()) {
+      (wealthHistory[change.wealthEntryId] ??= []).add(change);
+    }
+
+    return _BalanceData(incomeHistory, wealthEntries, wealthHistory);
+  }
+
+  double _incomeBalanceAt(_BalanceData data, DateTime date) {
+    double total = 0.0;
+    for (final record in data.incomeHistory) {
+      // Deposits are positive, transfers out to a wealth asset negative
+      if (!record.receivedDate.isAfter(date)) {
+        total += record.amount;
+      }
+    }
+    return total;
+  }
+
+  double _wealthBalanceAt(_BalanceData data, DateTime date) {
     double total = 0.0;
 
-    // Get history for each income category and sum deposits up to target date
-    for (final entry in allEntries) {
-      final history = await _db.getIncomeHistory(entry.id);
+    for (final entry in data.wealthEntries) {
+      // Skip entries not yet acquired at target date
+      if (entry.dateAcquired.isAfter(date)) continue;
 
-      final relevantDeposits = history
-          .where((h) =>
-              h.receivedDate.isBefore(date) ||
-              h.receivedDate.isAtSameMomentAs(date))
-          .fold<double>(0.0, (sum, h) => sum + h.amount);
+      final history = data.wealthHistory[entry.id] ?? const <WealthHistory>[];
+      if (history.isEmpty) {
+        // The balance never changed
+        total += entry.currentBalance;
+        continue;
+      }
 
-      total += relevantDeposits;
+      // Last change on or before the date
+      WealthHistory? latest;
+      for (final change in history) {
+        if (change.changedAt.isAfter(date)) break;
+        latest = change;
+      }
+
+      // Before the first recorded change the entry held what that change
+      // started from, not today's balance.
+      total += latest?.newBalance ?? history.first.previousBalance;
     }
 
     return total;
   }
 
+  /// Calculate total income balance at a specific date
+  /// Sums all income_history entries where received_date <= date
+  Future<double> calculateIncomeBalanceAt(DateTime date) async {
+    return _incomeBalanceAt(await _load(), date);
+  }
+
   /// Calculate total wealth balance at a specific date
   /// Reconstructs balance by applying all wealth_history changes up to date
   Future<double> calculateWealthBalanceAt(DateTime date) async {
-    final allEntries = await _db.getAllWealthEntries();
-    double total = 0.0;
+    return _wealthBalanceAt(await _load(), date);
+  }
 
-    for (final entry in allEntries) {
-      // Skip entries not yet acquired at target date
-      if (entry.dateAcquired.isAfter(date)) continue;
+  /// Income and wealth balance at [date] in one snapshot
+  Future<NetWorthSnapshot> snapshotAt(DateTime date) async {
+    final data = await _load();
+    return NetWorthSnapshot(
+      date: date,
+      incomeBalance: _incomeBalanceAt(data, date),
+      wealthBalance: _wealthBalanceAt(data, date),
+    );
+  }
 
-      // Get history for this entry up to target date
-      final history = await _db.getWealthHistory(entry.id);
-      final relevantHistory = history
-          .where((h) =>
-              h.changedAt.isBefore(date) || h.changedAt.isAtSameMomentAs(date))
-          .toList()
-        ..sort((a, b) => a.changedAt.compareTo(b.changedAt));
-
-      // If no history exists yet, check if entry was acquired by this date
-      if (relevantHistory.isEmpty) {
-        // If entry was acquired on or before target date, use current balance
-        // This handles entries that haven't had any balance changes yet
-        if (entry.dateAcquired.isBefore(date) ||
-            entry.dateAcquired.isAtSameMomentAs(date)) {
-          total += entry.currentBalance;
-        }
-        continue;
-      }
-
-      // Use the most recent balance from history
-      total += relevantHistory.last.newBalance;
-    }
-
-    return total;
+  /// The last moment of the month that [year]/[month] falls in.
+  /// A month outside 1-12 rolls over into the neighbouring year.
+  static DateTime endOfMonth(int year, int month) {
+    return DateTime(year, month + 1, 1).subtract(const Duration(milliseconds: 1));
   }
 
   /// Generate monthly snapshots for a date range
@@ -71,37 +107,35 @@ class BalanceCalculatorService {
     required DateTime startDate,
     required DateTime endDate,
   }) async {
+    final data = await _load();
     final snapshots = <NetWorthSnapshot>[];
 
-    // Normalize start date to end of first month
-    DateTime currentDate = DateTime(startDate.year, startDate.month + 1, 0);
+    NetWorthSnapshot snapshot(DateTime date) => NetWorthSnapshot(
+          date: date,
+          incomeBalance: _incomeBalanceAt(data, date),
+          wealthBalance: _wealthBalanceAt(data, date),
+        );
 
-    while (currentDate.isBefore(endDate) ||
-        currentDate.isAtSameMomentAs(endDate)) {
-      final incomeBalance = await calculateIncomeBalanceAt(currentDate);
-      final wealthBalance = await calculateWealthBalanceAt(currentDate);
+    // End of the day, so changes made on the last day of a month count
+    var year = startDate.year;
+    var month = startDate.month;
+    var currentDate = endOfMonth(year, month);
 
-      snapshots.add(NetWorthSnapshot(
-        date: currentDate,
-        incomeBalance: incomeBalance,
-        wealthBalance: wealthBalance,
-      ));
+    while (!currentDate.isAfter(endDate)) {
+      snapshots.add(snapshot(currentDate));
 
-      // Move to end of next month
-      currentDate = DateTime(currentDate.year, currentDate.month + 2, 0);
+      month++;
+      if (month > 12) {
+        month = 1;
+        year++;
+      }
+      currentDate = endOfMonth(year, month);
     }
 
     // Add current snapshot if endDate is today
     final now = DateTime.now();
     if (endDate.isAfter(now.subtract(const Duration(days: 1)))) {
-      final incomeBalance = await calculateIncomeBalanceAt(now);
-      final wealthBalance = await calculateWealthBalanceAt(now);
-
-      snapshots.add(NetWorthSnapshot(
-        date: now,
-        incomeBalance: incomeBalance,
-        wealthBalance: wealthBalance,
-      ));
+      snapshots.add(snapshot(now));
     }
 
     return snapshots;

@@ -7,6 +7,8 @@ import '../widgets/entry_card.dart';
 import '../widgets/transfer_income_dialog.dart';
 import '../widgets/income_history_dialog.dart';
 import '../l10n/app_localizations.dart';
+import '../data/models/zakat_summary.dart';
+import '../l10n/l10n_extensions.dart';
 
 class IncomeScreen extends ConsumerStatefulWidget {
   const IncomeScreen({super.key});
@@ -33,12 +35,12 @@ class _IncomeScreenState extends ConsumerState<IncomeScreen> {
   }
 
   /// Sort entries by: Current Month → Status → Month Order
-  List<T> _sortEntries<T>(List<T> entries, DateTime now) {
+  List<IncomeEntry> _sortEntries(List<IncomeEntry> entries, DateTime now, int reminderDays) {
     final currentMonth = now.month;
 
     return entries..sort((a, b) {
-      final monthA = (a as dynamic).monthNumber as int;
-      final monthB = (b as dynamic).monthNumber as int;
+      final monthA = a.monthNumber;
+      final monthB = b.monthNumber;
 
       // Level 1: Current month always first
       final isCurrentA = monthA == currentMonth;
@@ -47,8 +49,8 @@ class _IncomeScreenState extends ConsumerState<IncomeScreen> {
       if (!isCurrentA && isCurrentB) return 1;
 
       // Get status for both entries
-      final statusA = (a as dynamic).getStatus(now) as EntryStatus;
-      final statusB = (b as dynamic).getStatus(now) as EntryStatus;
+      final statusA = a.getStatus(now, reminderDays: reminderDays);
+      final statusB = b.getStatus(now, reminderDays: reminderDays);
 
       // Level 2: Sort by status priority
       final statusCompare = _getStatusPriority(statusA).compareTo(_getStatusPriority(statusB));
@@ -65,10 +67,9 @@ class _IncomeScreenState extends ConsumerState<IncomeScreen> {
     required Color color,
     required IconData icon,
     EntryStatus? filterStatus,
-    required Map<String, dynamic> summary,
+    bool isMonetary = false,
   }) {
     final isActive = _selectedFilter == filterStatus;
-    final isMonetary = label.contains('Total') || label.contains('Zakat');
 
     return GestureDetector(
       onTap: () {
@@ -81,11 +82,11 @@ class _IncomeScreenState extends ConsumerState<IncomeScreen> {
         margin: const EdgeInsets.only(right: 10),
         decoration: BoxDecoration(
           color: isActive
-              ? color.withValues(alpha: 0.15)
-              : color.withValues(alpha: 0.08),
+              ? color.withValues(alpha: 0.2)
+              : color.withValues(alpha: 0.12),
           borderRadius: BorderRadius.circular(24),
           border: Border.all(
-            color: isActive ? color : color.withValues(alpha: 0.3),
+            color: isActive ? color : color.withValues(alpha: 0.5),
             width: isActive ? 1.5 : 1,
           ),
         ),
@@ -96,7 +97,7 @@ class _IncomeScreenState extends ConsumerState<IncomeScreen> {
             Container(
               padding: const EdgeInsets.all(6),
               decoration: BoxDecoration(
-                color: color.withValues(alpha: 0.1),
+                color: color.withValues(alpha: 0.15),
                 shape: BoxShape.circle,
               ),
               child: Icon(
@@ -111,7 +112,7 @@ class _IncomeScreenState extends ConsumerState<IncomeScreen> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  isMonetary ? value : value,
+                  value,
                   style: Theme.of(context).textTheme.titleSmall?.copyWith(
                     fontWeight: FontWeight.w600,
                     color: isActive ? color : Theme.of(context).colorScheme.onSurface,
@@ -140,6 +141,7 @@ class _IncomeScreenState extends ConsumerState<IncomeScreen> {
     final l10n = AppLocalizations.of(context)!;
     final summaryAsync = ref.watch(summaryProvider);
     final entriesAsync = ref.watch(entriesNotifierProvider);
+    final reminderDays = ref.watch(reminderDaysProvider);
 
     return Column(
       children: [
@@ -171,10 +173,12 @@ class _IncomeScreenState extends ConsumerState<IncomeScreen> {
                   // Filter entries based on selected filter
                   var entries = _selectedFilter == null
                       ? allEntries.toList()
-                      : allEntries.where((e) => e.getStatus(now) == _selectedFilter).toList();
+                      : allEntries
+                          .where((e) => e.getStatus(now, reminderDays: reminderDays) == _selectedFilter)
+                          .toList();
 
                   // Sort entries
-                  entries = _sortEntries(entries, now);
+                  entries = _sortEntries(entries, now, reminderDays);
 
                   if (entries.isEmpty) {
                     return SliverFillRemaining(
@@ -192,7 +196,7 @@ class _IncomeScreenState extends ConsumerState<IncomeScreen> {
                             Text(
                               _selectedFilter == null
                                   ? l10n.noIncomeFound
-                                  : l10n.noEntriesFilter(_selectedFilter?.name ?? ''),
+                                  : l10n.noEntriesFilter(l10n.statusLabel(_selectedFilter!)),
                               style: theme.textTheme.titleMedium?.copyWith(
                                 color: theme.colorScheme.onSurface.withValues(alpha: 0.5),
                               ),
@@ -218,6 +222,7 @@ class _IncomeScreenState extends ConsumerState<IncomeScreen> {
                           final entry = entries[index];
                           return EntryCard(
                             entry: entry,
+                            reminderDays: reminderDays,
                             onTap: () {
                               _showEntryDetails(entry);
                             },
@@ -390,7 +395,7 @@ class _IncomeScreenState extends ConsumerState<IncomeScreen> {
 }
 
 class _FilterPillsDelegate extends SliverPersistentHeaderDelegate {
-  final AsyncValue<Map<String, dynamic>> summaryAsync;
+  final AsyncValue<ZakatSummary> summaryAsync;
   final EntryStatus? selectedFilter;
   final ValueChanged<EntryStatus?> onFilterChanged;
   final Widget Function({
@@ -399,7 +404,7 @@ class _FilterPillsDelegate extends SliverPersistentHeaderDelegate {
     required Color color,
     required IconData icon,
     EntryStatus? filterStatus,
-    required Map<String, dynamic> summary,
+    bool isMonetary,
   }) buildPill;
   final ThemeData theme;
 
@@ -434,43 +439,39 @@ class _FilterPillsDelegate extends SliverPersistentHeaderDelegate {
               children: [
               buildPill(
                 label: l10n.all,
-                value: summary['totalEntries'].toString(),
+                value: summary.totalEntries.toString(),
                 color: theme.colorScheme.primary,
                 icon: Icons.list_rounded,
                 filterStatus: null,
-                summary: summary,
               ),
               buildPill(
                 label: l10n.dueNow,
-                value: summary['dueCount'].toString(),
+                value: summary.dueCount.toString(),
                 color: const Color(0xFFEF4444),
                 icon: Icons.warning_rounded,
                 filterStatus: EntryStatus.due,
-                summary: summary,
               ),
               buildPill(
                 label: l10n.dueSoon,
-                value: summary['soonCount'].toString(),
+                value: summary.soonCount.toString(),
                 color: const Color(0xFFF59E0B),
                 icon: Icons.schedule_rounded,
                 filterStatus: EntryStatus.soon,
-                summary: summary,
               ),
               buildPill(
                 label: l10n.notDue,
-                value: summary['notDueCount'].toString(),
+                value: summary.notDueCount.toString(),
                 color: const Color(0xFF6B7280),
                 icon: Icons.access_time_rounded,
                 filterStatus: EntryStatus.notDue,
-                summary: summary,
               ),
               buildPill(
                 label: l10n.paid,
-                value: summary['paidTotal'].toStringAsFixed(0),
+                value: summary.paidTotal.toStringAsFixed(0),
                 color: const Color(0xFF22C55E),
                 icon: Icons.check_circle_rounded,
                 filterStatus: EntryStatus.paid,
-                summary: summary,
+                isMonetary: true,
               ),
             ],
             ),

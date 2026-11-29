@@ -437,4 +437,27 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get noDataAvailable => 'لا توجد بيانات متاحة';
+
+  @override
+  String get hawl => 'الحول';
+
+  @override
+  String get zakat => 'الزكاة';
+
+  @override
+  String get markPaid => 'تحديد كمدفوعة';
+
+  @override
+  String paidOn(String date) {
+    return 'دُفعت في $date';
+  }
+
+  @override
+  String get lastUpdated => 'آخر تحديث';
+
+  @override
+  String get transferredToBank => 'تم التحويل إلى البنك';
+
+  @override
+  String get depositAdded => 'تمت إضافة الإيداع';
 }

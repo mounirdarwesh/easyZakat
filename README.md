@@ -1,19 +1,21 @@
 # easyZakat 🕌
 
-A comprehensive cross-platform Flutter application for tracking Zakat (Islamic wealth tax) obligations on both income entries and wealth assets. Each entry/asset has its own independent hawl (354-day lunar year cycle), and Zakat (2.5%) is calculated and tracked individually.
+A cross-platform Flutter application for tracking Zakat (Islamic wealth tax) obligations on both income and wealth assets. Each income month and each asset has its own independent hawl (354-day lunar year cycle), and Zakat (2.5%) is calculated and tracked individually.
 
 ## Features ✨
 
 ### Income Tracking
-- **Multiple Income Types**: Track salary, gifts, profit, rent, investments, and other income sources
-- **Individual Hawl Cycles**: Each income entry has its own 354-day zakat cycle from date received
+- **Monthly Categories**: Income is collected in 12 month categories (January to December). Each deposit adds to the month's balance and is kept in its deposit history
+- **Multiple Income Types**: Mark each deposit as salary, gift, profit, rent, investment, or other
+- **Individual Hawl Cycles**: Each month has its own 354-day zakat cycle, starting with its first deposit
 - **Smart Status Classification**:
-  - 🔴 **Due**: Hawl date has passed
-  - 🟡 **Due Soon**: Within 30 days of hawl date
+  - 🔴 **Due**: The hawl date has been reached
+  - 🟡 **Due Soon**: Within the reminder window before the hawl date (30 days by default, adjustable in settings)
   - ⚪ **Not Due**: Hawl not yet complete
-  - 🟢 **Paid**: Zakat has been paid
+  - 🟢 **Paid**: Zakat for the last hawl has been paid and the next one is not close yet
 - **Interactive Filtering**: Filter entries by status with color-coded pills
-- **Automatic Hawl Reset**: Hawl cycle automatically resets when zakat is paid
+- **Fixed Anniversary**: Paying zakat moves the hawl to the next anniversary (previous hawl date + 354 days). Paying late does not shift it
+- **Transfer to Bank**: Optionally move a month's income into a bank account when its zakat is paid
 
 ### Wealth Tracking
 - **8 Asset Types**: Bank accounts, cash, gold, silver, stocks & investments, real estate, cryptocurrency, and other assets
@@ -30,7 +32,7 @@ A comprehensive cross-platform Flutter application for tracking Zakat (Islamic w
 - **Status Breakdown**: Visual pills showing counts for each status category
 
 ### General Features
-- **Multi-Currency Support**: USD, SAR, EUR, GBP
+- **Multiple Currencies**: EUR, USD, GBP, SAR per entry (amounts are not converted between currencies)
 - **Bilingual**: Full Arabic and English localization
 - **CSV Export**: Separate export functionality for income entries and wealth assets
 - **Dark Mode**: Material Design 3 with theme support
@@ -49,7 +51,6 @@ A comprehensive cross-platform Flutter application for tracking Zakat (Islamic w
 
 ### State Management
 - **Riverpod 2.6.1** - Reactive state management
-- **Riverpod Code Generation** - Type-safe provider generation
 
 ### Database
 - **SQLite** - Local database via `sqflite` (mobile) and `sqflite_common_ffi` (desktop)
@@ -71,7 +72,8 @@ A comprehensive cross-platform Flutter application for tracking Zakat (Islamic w
 1. Install [Flutter SDK](https://docs.flutter.dev/get-started/install) (latest stable)
 2. For Android: Install Android Studio with SDK tools
 3. For iOS: Install Xcode (macOS only)
-4. For desktop: Install platform-specific build tools
+4. For Windows: Install Visual Studio with the "Desktop development with C++" workload
+5. For Linux: Install the Flutter Linux build tools and `libsqlite3-dev`
 
 ### Setup
 
@@ -86,12 +88,7 @@ A comprehensive cross-platform Flutter application for tracking Zakat (Islamic w
    flutter pub get
    ```
 
-3. **Run code generation** (for Riverpod providers)
-   ```bash
-   dart run build_runner build --delete-conflicting-outputs
-   ```
-
-4. **Run the app**
+3. **Run the app**
    ```bash
    # List available devices
    flutter devices
@@ -101,6 +98,9 @@ A comprehensive cross-platform Flutter application for tracking Zakat (Islamic w
 
    # Or run on connected device
    flutter run
+
+   # Run as a Windows desktop app
+   flutter run -d windows
    ```
 
 ## Build 🏗️
@@ -164,22 +164,25 @@ lib/
 
 ### How It Works
 
-1. **Income Entries**: Hawl date = Date received + 354 days
+1. **Income Months**: Hawl date = Date of the first deposit + 354 days
 2. **Wealth Assets**: Hawl date = Date acquired + 354 days
 3. **Zakat Amount**: Current balance × 2.5%
-4. **Hawl Reset**: When zakat is paid (full payment), hawl resets to current date + 354 days
+4. **Next Hawl**: When zakat is paid, the next hawl date = previous hawl date + 354 days. The anniversary stays fixed even when the payment is late
+5. **Due Date**: Zakat is due from the hawl date itself
+
+The hawl length and the "due soon" window can be changed in settings. Nisab is not checked yet: zakat is calculated on every balance.
 
 ## Database Schema 💾
 
 ### Tables
-- **income_entries**: Income records with hawl tracking
+- **income_entries**: Monthly income categories with hawl tracking
 - **income_history**: Historical income deposits for each category
 - **wealth_entries**: Asset records with balance tracking
 - **wealth_history**: Historical balance changes for assets
 - **settings**: User preferences and configuration
 
 ### Migration
-The app handles automatic database migrations. Current version: **v4**
+The app handles automatic database migrations. Current version: **v6**
 
 ## Development 👨‍💻
 
@@ -187,9 +190,17 @@ The app handles automatic database migrations. Current version: **v4**
 ```bash
 flutter test
 
+# A single file
+flutter test test/zakat_calculator_test.dart
+
 # With coverage
 flutter test --coverage
 ```
+
+The tests cover the zakat calculation and status rules, the repositories, the net worth history, and database migrations from older versions. Tests that use the database run on a temporary SQLite file.
+
+### Continuous Integration
+`.github/workflows/ci.yml` runs `flutter analyze` and `flutter test` on every pull request and every push to `main`. Pushes to `main` and manual runs also build the Android APK (arm64) and the Windows app; these artifacts are kept for 5 days.
 
 ### Code Analysis
 ```bash
@@ -213,10 +224,12 @@ Localization files are auto-generated from ARB files:
 - `lib/l10n/app_en.arb` - English strings
 - `lib/l10n/app_ar.arb` - Arabic strings
 
+After editing the ARB files, regenerate with `flutter gen-l10n`.
+
 ## Platform-Specific Notes 📝
 
 ### Android
-- Minimum SDK: 21 (Android 5.0)
+- Minimum SDK: 24 (Android 7.0)
 - Target SDK: 36 (Android 16)
 - Requires **core library desugaring** (already configured)
 
@@ -259,6 +272,7 @@ Use these tags for commits:
 - `[Docs]` - Documentation updates
 - `[Config]` - Configuration changes
 - `[Localization]` - Translation updates
+- `[Test]` - Tests
 
 ## License 📄
 

@@ -5,6 +5,8 @@ import 'package:intl/intl.dart';
 import '../providers/providers.dart';
 import '../data/models/enums.dart';
 import '../services/zakat_calculator.dart';
+import '../l10n/app_localizations.dart';
+import '../l10n/l10n_extensions.dart';
 
 class AddEditWealthScreen extends ConsumerStatefulWidget {
   const AddEditWealthScreen({super.key});
@@ -94,6 +96,7 @@ class _AddEditWealthScreenState extends ConsumerState<AddEditWealthScreen> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final l10n = AppLocalizations.of(context)!;
     final dateFormat = DateFormat('dd MMM yyyy');
     final settingsAsync = ref.watch(settingsProvider);
 
@@ -170,7 +173,7 @@ class _AddEditWealthScreenState extends ConsumerState<AddEditWealthScreen> {
                       children: WealthType.values.map((type) {
                         final isSelected = _selectedType == type;
                         return ChoiceChip(
-                          label: Text(type.label),
+                          label: Text(l10n.wealthTypeLabel(type)),
                           selected: isSelected,
                           onSelected: (selected) {
                             setState(() {
