@@ -27,9 +27,11 @@ class ExportService {
         'Date First Received',
         'Last Updated',
         'Hawl Date',
-        'Zakat Amount (2.5%)',
+        'Zakat Estimate (2.5%)',
+        'Zakat Owed',
+        'Zakat Paid',
         'Status',
-        'Paid Date',
+        'Last Paid Date',
         'Notes',
       ],
     ];
@@ -46,8 +48,12 @@ class ExportService {
         _dateFormat.format(entry.lastUpdated),
         _dateFormat.format(entry.hawlDate),
         entry.zakatAmount.toStringAsFixed(2),
+        entry.outstandingZakat.toStringAsFixed(2),
+        entry.totalZakatPaid.toStringAsFixed(2),
+        entry.outstandingZakat.toStringAsFixed(2),
+        entry.totalZakatPaid.toStringAsFixed(2),
         entry.getStatus(now, reminderDays: reminderDays).label,
-        entry.paidAt != null ? _dateFormat.format(entry.paidAt!) : '',
+        entry.lastPaidAt != null ? _dateFormat.format(entry.lastPaidAt!) : '',
         entry.notes ?? '',
       ]);
     }
@@ -85,10 +91,12 @@ class ExportService {
         'Currency',
         'Date Acquired',
         'Hawl Date',
-        'Zakat Amount (2.5%)',
+        'Zakat Estimate (2.5%)',
+        'Zakat Owed',
+        'Zakat Paid',
         'Last Updated',
         'Status',
-        'Paid Date',
+        'Last Paid Date',
         'Notes',
       ],
     ];
@@ -106,7 +114,7 @@ class ExportService {
         entry.zakatAmount.toStringAsFixed(2),
         _dateFormat.format(entry.lastUpdated),
         entry.getStatus(now, reminderDays: reminderDays).label,
-        entry.paidAt != null ? _dateFormat.format(entry.paidAt!) : '',
+        entry.lastPaidAt != null ? _dateFormat.format(entry.lastPaidAt!) : '',
         entry.notes ?? '',
       ]);
     }

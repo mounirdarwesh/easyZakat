@@ -5,7 +5,7 @@ import '../data/models/wealth_entry.dart';
 import '../l10n/app_localizations.dart';
 import '../l10n/l10n_extensions.dart';
 
-/// Dialog for transferring income to a bank account when marking zakat as paid
+/// Dialog for moving income into a bank account once its zakat is paid
 class TransferIncomeDialog extends StatefulWidget {
   final IncomeEntry incomeEntry;
   final List<WealthEntry> bankAccounts;
@@ -241,7 +241,7 @@ class _TransferIncomeDialogState extends State<TransferIncomeDialog> {
                         widget.onTransfer(_selectedBankId!);
                       },
                 icon: const Icon(Icons.check),
-                label: Text(l10n.transferAndMarkPaid),
+                label: Text(l10n.transferToBankAction),
               ),
             ],
           ),
